@@ -48,7 +48,6 @@ def main() -> None:
         {"id": "INV-104", "vendor": "Delta Ltd", "amount": 25000},
         {"id": "INV-105", "vendor": "XYZ Corp", "amount": 47500},
         {"id": "INV-106", "vendor": "ABC Ltd", "amount": 120000},
-        {"id": "INV-107", "vendor": "ABC Ltd", "amount": 100000},
     ]
 
     total_by_vendor = calculate_vendor_totals(invoices)

@@ -34,7 +34,7 @@ def print_approval_summary(invoices: list[dict], escalated: list[str]) -> None:
 def main() -> None:
     # The invoice data
     invoices = [
-        {"id": "INV-101", "vendor": "ABC Ltd", "amount": 850000},
+        {"id": "INV-101", "vendor": "ABC Ltd", "amount": 85000},
         {"id": "INV-102", "vendor": "XYZ Corp", "amount": 142500},
         {"id": "INV-103", "vendor": "ABC Ltd", "amount": 550000},
         {"id": "INV-104", "vendor": "Delta Ltd", "amount": 25000},
