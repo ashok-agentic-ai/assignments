@@ -98,3 +98,12 @@ The escalated list must be created before the loop starts. If you create it insi
 | INV-106 | Manager            |
 
 Then the escalated list contains three ids: INV-102, INV-103 and INV-106. The count is 3.
+
+Business Rule 1 - Over-Budget Vendors (Limit: 500000)
+Business Rule 2 - Vendor Concentration Risk (Threshold: >50.0% of total spend)
+Business Rule 3 - Approved Vendor List (AVL) 
+
+Eceptions Handled:
+  Amount is NULL
+  Amount cannot be negative
+  Amount is empty ('')
