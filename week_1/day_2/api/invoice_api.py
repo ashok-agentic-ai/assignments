@@ -14,6 +14,8 @@ def get_invoice(invoice_id: str):
     for invoice in invoices:
         if (invoice['invoice_id']) == invoice_id:
             return invoice
+        else:
+            return {"error": "Invoice Not found"}
 
 def read_csv_file(filePath):
     invoices = []
