@@ -1,5 +1,9 @@
+import csv
+from pathlib import Path
+
 VENDOR_BUDGET_LIMIT = 500000
 CONCENTRATION_RISK_THRESHOLD = 50.0
+DEFAULT_EXPORT_PATH = Path(__file__).with_name("invoice_results.csv")
 
 
 def validate_invoice(invoice: dict) -> None:
@@ -17,10 +21,13 @@ def validate_invoice(invoice: dict) -> None:
         raise ValueError(f"{invoice_id}: Amount cannot be negative ({amount})")
 
 
-def filter_valid_invoices(invoices: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Separate valid invoices from invalid ones, recording exception details."""
+def filter_valid_invoices(
+    invoices: list[dict],
+) -> tuple[list[dict], list[dict], list[dict]]:
+    """Separate valid invoices from invalid ones and build pass/fail export records."""
     valid_invoices: list[dict] = []
     exceptions: list[dict] = []
+    processed_invoices: list[dict] = []
 
     for invoice in invoices:
         try:
@@ -30,17 +37,46 @@ def filter_valid_invoices(invoices: list[dict]) -> tuple[list[dict], list[dict]]
                 raise KeyError(f"{invoice.get('id', 'UNKNOWN')}: Missing vendor name")
             validate_invoice(invoice)
             valid_invoices.append(invoice)
-        except (ValueError, KeyError, TypeError) as exc:
-            exceptions.append(
+            processed_invoices.append(
                 {
-                    "id": invoice.get("id", "UNKNOWN") if isinstance(invoice, dict) else "UNKNOWN",
-                    "vendor": invoice.get("vendor", "UNKNOWN") if isinstance(invoice, dict) else "UNKNOWN",
-                    "amount": invoice.get("amount") if isinstance(invoice, dict) else None,
-                    "error": str(exc),
+                    "id": invoice.get("id", "UNKNOWN"),
+                    "vendor": invoice.get("vendor", "UNKNOWN"),
+                    "amount": invoice.get("amount"),
+                    "status": "PASS",
+                    "reason": "",
+                }
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            error_message = str(exc)
+            record = {
+                "id": invoice.get("id", "UNKNOWN") if isinstance(invoice, dict) else "UNKNOWN",
+                "vendor": invoice.get("vendor", "UNKNOWN") if isinstance(invoice, dict) else "UNKNOWN",
+                "amount": invoice.get("amount") if isinstance(invoice, dict) else None,
+            }
+            exceptions.append({**record, "error": error_message})
+            processed_invoices.append(
+                {
+                    **record,
+                    "status": "FAIL",
+                    "reason": error_message,
                 }
             )
 
-    return valid_invoices, exceptions
+    return valid_invoices, exceptions, processed_invoices
+
+
+def export_invoice_results(
+    processed_invoices: list[dict],
+    output_path: Path = DEFAULT_EXPORT_PATH,
+) -> Path:
+    """Export invoices with pass/fail status and failure reason to a CSV file."""
+    fieldnames = ["id", "vendor", "amount", "status", "reason"]
+    with output_path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(processed_invoices)
+
+    return output_path
 
 
 def calculate_vendor_totals(invoices: list[dict]) -> dict[str, int]:
@@ -160,7 +196,7 @@ def main() -> None:
     ]
 
     try:
-        valid_invoices, exceptions = filter_valid_invoices(invoices)
+        valid_invoices, exceptions, processed_invoices = filter_valid_invoices(invoices)
         total_by_vendor = calculate_vendor_totals(valid_invoices)
         top_vendor, highest_total = find_top_vendor(total_by_vendor)
         over_budget_vendors = find_over_budget_vendors(total_by_vendor)
@@ -174,6 +210,9 @@ def main() -> None:
             concentration_risks,
             exceptions,
         )
+
+        export_path = export_invoice_results(processed_invoices)
+        print(f"\nExported invoice results to: {export_path}")
     except (ValueError, KeyError, TypeError) as exc:
         print(f"Data error while processing vendor spend: {exc}")
     except Exception as exc:

@@ -1,0 +1,10 @@
+id,vendor,amount,status,reason
+INV-101,ABC Ltd,85000,PASS,
+INV-102,XYZ Corp,142500,PASS,
+INV-103,ABC Ltd,550000,PASS,
+INV-104,Delta Ltd,25000,PASS,
+INV-105,XYZ Corp,47500,PASS,
+INV-106,ABC Ltd,120000,PASS,
+INV-107,Delta Ltd,,FAIL,INV-107: Amount is NULL (None)
+INV-108,XYZ Corp,-15000,FAIL,INV-108: Amount cannot be negative (-15000)
+INV-109,ABC Ltd,,FAIL,INV-109: Amount is empty ('')
