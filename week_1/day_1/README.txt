@@ -3,10 +3,7 @@ cd assignments
 
 #setup python virtual env
 python -m venv .venv
-cd .venv/Scripts
-activate
-# back to assignments root folder
-cd ../.. 
+ .\.venv\Scripts\activate 
 
 python .\week_1\day_1\src\vendor_spend.py
 python .\week_1\day_1\src\approval_queue.py
