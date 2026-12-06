@@ -31,3 +31,23 @@ execute the get call
 Additional activity
 
 add another get to find a specific invoice.
+
+Write api
+
+    {
+        "invoice_id": "INV-101",
+        "vendor_name": "ABC Ltd",
+        "amount": "85000",
+        "status": "PENDING"
+    }
+
+Activity 1:
+
+Create a new invoice with same pattern using post
+Confirm the .csv is appended with new recorded
+return the completed invoices including the new one 
+
+Activity 2:
+
+Delete an existing invoice using invoice_id
+return 200 status code if deleted else 404 with response message in detail
