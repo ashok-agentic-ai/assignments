@@ -10,19 +10,26 @@ from typing import Iterable
 
 class IDGenerator(ABC):
     @abstractmethod
+    def peek_next_id(self) -> int | str:
+        """Preview a valid ID for pre-save validation without mutating state."""
+
+    @abstractmethod
     def next_id(self) -> int | str:
-        """Return a guaranteed-unique ID."""
+        """Issue and persist a guaranteed-unique ID."""
 
 
 class UUIDGenerator(IDGenerator):
+    def peek_next_id(self) -> str:
+        return str(uuid.uuid4())
+
     def next_id(self) -> str:
         return str(uuid.uuid4())
 
 
 class DurableCounterGenerator(IDGenerator):
     """
-    Persists the last issued numeric ID in a sidecar file so IDs
-    are never reused after row deletions or application restarts.
+    Persists the highest issued numeric ID in a sidecar file so IDs
+    never collide after row deletions or application restarts.
     """
 
     def __init__(self, csv_path: Path, existing_ids: Iterable[int] = ()) -> None:
@@ -31,12 +38,10 @@ class DurableCounterGenerator(IDGenerator):
 
     def _initialize(self, existing_ids: Iterable[int]) -> None:
         max_existing = max(existing_ids, default=0)
-        if not self.counter_path.exists():
+        if not self.counter_path.exists() or self.counter_path.stat().st_size == 0:
             self._write_counter(max_existing)
-        else:
-            current = self._read_counter()
-            if max_existing > current:
-                self._write_counter(max_existing)
+        elif max_existing > self._read_counter():
+            self._write_counter(max_existing)
 
     def _read_counter(self) -> int:
         return int(self.counter_path.read_text(encoding="utf-8").strip())
@@ -60,6 +65,9 @@ class DurableCounterGenerator(IDGenerator):
             if tmp_path and os.path.exists(tmp_path):
                 os.unlink(tmp_path)
             raise
+
+    def peek_next_id(self) -> int:
+        return self._read_counter() + 1
 
     def next_id(self) -> int:
         new_id = self._read_counter() + 1

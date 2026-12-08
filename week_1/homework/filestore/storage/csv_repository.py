@@ -4,60 +4,65 @@ import csv
 import os
 import tempfile
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Generic, Iterable, TypeVar
 
-from .exceptions import RecordNotFoundError, ValidationError
+from pydantic import BaseModel
+
+from .exceptions import DuplicateRecordError, RecordNotFoundError
 from .id_generator import DurableCounterGenerator, IDGenerator
 
-
-def parse_bool(value: str | bool) -> bool:
-    """Safely convert CSV string booleans to Python bool."""
-    if isinstance(value, bool):
-        return value
-    normalized = value.strip().lower()
-    if normalized in {"true", "1", "yes"}:
-        return True
-    if normalized in {"false", "0", "no"}:
-        return False
-    raise ValueError(f"Invalid boolean value: {value!r}")
+T = TypeVar("T", bound=BaseModel)
 
 
-class CSVRepository:
+class CSVRepository(Generic[T]):
     """
-    Reusable CRUD repository backed by a CSV file.
+    Reusable, type-safe CRUD repository backed by a CSV file and Pydantic v2.
 
-    Limitation:
-        CSV storage does not support concurrent writes across multiple API
-        requests or worker processes (risk of lost updates). In production,
-        use file locking for single-node apps or migrate this repository
-        interface to an ACID database (e.g., PostgreSQL or SQLite WAL).
+    Concurrency & Production Caveat:
+        CSV file storage lacks row-level locking and ACID transactions. Even though
+        each individual file swap is atomic via ``os.replace()``, concurrent API
+        writes follow a read-modify-write cycle and can suffer from lost updates
+        (two writers reading the same snapshot, with the second overwrite silently
+        discarding the first writer's changes).
+
+        Production mitigations:
+        - Single-node deployments: Wrap read-modify-write operations and counter
+          updates with advisory OS file locking (e.g., ``portalocker`` or
+          ``fcntl.flock`` / ``msvcrt.locking``).
+        - Multi-instance production: Swap this implementation behind the same
+          repository interface for a transactional database such as PostgreSQL
+          or SQLite in WAL mode.
     """
 
     def __init__(
         self,
         file_path: str | Path,
-        fieldnames: list[str],
-        schema: dict[str, Callable[[Any], Any]],
+        model: type[T],
         id_field: str = "id",
+        unique_fields: Iterable[str] = (),
         id_generator: IDGenerator | None = None,
-        validator: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
-        if id_field not in fieldnames:
-            raise ValueError(f"id_field {id_field!r} must be in fieldnames.")
-
         self.file_path = Path(file_path)
-        self.fieldnames = list(fieldnames)
-        self.schema = schema
+        self.model = model
+        self.fieldnames = list(model.model_fields.keys())
         self.id_field = id_field
-        self.validator = validator
+        self.unique_fields = list(unique_fields)
 
-        # Requirement 1: Create CSV with headers on startup if missing
+        if id_field not in self.fieldnames:
+            raise ValueError(
+                f"id_field {id_field!r} not found in {model.__name__} fields."
+            )
+        for field in self.unique_fields:
+            if field not in self.fieldnames:
+                raise ValueError(
+                    f"unique_field {field!r} not found in {model.__name__} fields."
+                )
+
         self._ensure_file_exists()
 
-        # Requirement 8: Default to durable numeric counter seeded from existing IDs
         if id_generator is None:
             existing_ids = [
-                int(row[self.id_field]) for row in self.get_all()
+                int(getattr(record, self.id_field)) for record in self.get_all()
             ]
             self.id_generator: IDGenerator = DurableCounterGenerator(
                 self.file_path, existing_ids
@@ -67,34 +72,32 @@ class CSVRepository:
 
     def _ensure_file_exists(self) -> None:
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
-        if not self.file_path.exists():
+        if not self.file_path.exists() or self.file_path.stat().st_size == 0:
             self._atomic_write([])
 
-    def _deserialize_row(self, raw_row: dict[str, str]) -> dict[str, Any]:
-        """Requirement 2: Convert CSV string values to typed Python objects."""
-        typed_row: dict[str, Any] = {}
-        for field in self.fieldnames:
-            raw_val = raw_row.get(field, "")
-            converter = self.schema.get(field)
-            typed_row[field] = converter(raw_val) if converter else raw_val
-        return typed_row
+    def _check_unique_constraints(
+        self,
+        candidate: T,
+        existing_records: list[T],
+        exclude_id: Any = None,
+    ) -> None:
+        """Req 7: Reject duplicate unique fields before mutating IDs or disk."""
+        for field in self.unique_fields:
+            candidate_val = getattr(candidate, field)
+            norm_candidate = (
+                candidate_val.lower() if isinstance(candidate_val, str) else candidate_val
+            )
+            for row in existing_records:
+                if exclude_id is not None and getattr(row, self.id_field) == exclude_id:
+                    continue
+                row_val = getattr(row, field)
+                norm_row = row_val.lower() if isinstance(row_val, str) else row_val
+                if norm_candidate == norm_row:
+                    raise DuplicateRecordError(
+                        f"Duplicate value for unique field {field!r}: {candidate_val!r}"
+                    )
 
-    def _serialize_row(self, record: dict[str, Any]) -> dict[str, Any]:
-        """Ensure only declared fieldnames are written."""
-        return {field: record.get(field, "") for field in self.fieldnames}
-
-    def _validate(self, record: dict[str, Any]) -> None:
-        """Requirement 7: Block writes when validation fails."""
-        if self.validator is not None:
-            self.validator(record)
-
-    def _atomic_write(self, records: list[dict[str, Any]]) -> None:
-        """
-        Requirements 3, 4, 6, 10:
-        Write to a temporary file in the same directory using exact header
-        order, always write the header (even if records is empty), and
-        atomically replace the original file.
-        """
+    def _atomic_write(self, records: list[T]) -> None:
         tmp_path: str | None = None
         try:
             with tempfile.NamedTemporaryFile(
@@ -108,77 +111,86 @@ class CSVRepository:
                 writer = csv.DictWriter(tmp, fieldnames=self.fieldnames)
                 writer.writeheader()
                 for record in records:
-                    writer.writerow(self._serialize_row(record))
+                    writer.writerow(record.model_dump(mode="json"))
                 tmp.flush()
                 os.fsync(tmp.fileno())
 
-            # Replace only after file is flushed and closed (Windows-safe)
             os.replace(tmp_path, self.file_path)
         except Exception:
             if tmp_path and os.path.exists(tmp_path):
                 os.unlink(tmp_path)
             raise
 
-    def get_all(self) -> list[dict[str, Any]]:
-        """Requirement 2: Read with csv.DictReader and cast types."""
+    def get_all(self) -> list[T]:
         with self.file_path.open(mode="r", newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
-            return [self._deserialize_row(row) for row in reader]
+            return [self.model.model_validate(row) for row in reader]
 
-    def get_by_id(self, record_id: Any) -> dict[str, Any] | None:
-        for row in self.get_all():
-            if row[self.id_field] == record_id:
-                return row
+    def get_by_id(self, record_id: Any) -> T | None:
+        for record in self.get_all():
+            if getattr(record, self.id_field) == record_id:
+                return record
         return None
 
-    def create(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Validate, assign a unique ID, and atomically persist the new row."""
-        # Pre-validate payload structure before consuming a durable ID
-        candidate = {field: payload.get(field) for field in self.fieldnames}
-        candidate[self.id_field] = 0  # Temporary placeholder for validation
-        self._validate(candidate)
+    def create(self, payload: dict[str, Any]) -> T:
+        data = {k: v for k, v in payload.items() if k != self.id_field}
 
-        new_record = dict(candidate)
-        new_record[self.id_field] = self.id_generator.next_id()
+        # Validate schema and uniqueness BEFORE incrementing the durable counter
+        preview_id = self.id_generator.peek_next_id()
+        validated = self.model.model_validate({**data, self.id_field: preview_id})
 
         records = self.get_all()
+        self._check_unique_constraints(validated, records)
+
+        committed_id = self.id_generator.next_id()
+        new_record = validated.model_copy(update={self.id_field: committed_id})
+
         records.append(new_record)
         self._atomic_write(records)
         return new_record
 
-    def update(self, record_id: Any, updates: dict[str, Any]) -> dict[str, Any]:
-        """Requirement 5: Validate and rewrite CSV so disk matches API response."""
+    def update(self, record_id: Any, updates: dict[str, Any]) -> T:
         records = self.get_all()
-        updated_record: dict[str, Any] | None = None
+        updated_record: T | None = None
 
-        for idx, row in enumerate(records):
-            if row[self.id_field] == record_id:
-                candidate = {**row, **updates, self.id_field: record_id}
-                self._validate(candidate)
+        for idx, record in enumerate(records):
+            if getattr(record, self.id_field) == record_id:
+                merged = {
+                    **record.model_dump(),
+                    **updates,
+                    self.id_field: record_id,
+                }
+                candidate = self.model.model_validate(merged)
+                self._check_unique_constraints(
+                    candidate, records, exclude_id=record_id
+                )
                 records[idx] = candidate
                 updated_record = candidate
                 break
 
         if updated_record is None:
-            raise RecordNotFoundError(f"Record with {self.id_field}={record_id!r} not found.")
+            raise RecordNotFoundError(
+                f"{self.model.__name__} with {self.id_field}={record_id!r} not found."
+            )
 
         self._atomic_write(records)
         return updated_record
 
-    def delete(self, record_id: Any) -> dict[str, Any]:
-        """Requirements 5 & 10: Remove row, rewrite CSV, preserve headers if empty."""
+    def delete(self, record_id: Any) -> T:
         records = self.get_all()
-        remaining: list[dict[str, Any]] = []
-        deleted_record: dict[str, Any] | None = None
+        remaining: list[T] = []
+        deleted_record: T | None = None
 
-        for row in records:
-            if row[self.id_field] == record_id:
-                deleted_record = row
+        for record in records:
+            if getattr(record, self.id_field) == record_id:
+                deleted_record = record
             else:
-                remaining.append(row)
+                remaining.append(record)
 
         if deleted_record is None:
-            raise RecordNotFoundError(f"Record with {self.id_field}={record_id!r} not found.")
+            raise RecordNotFoundError(
+                f"{self.model.__name__} with {self.id_field}={record_id!r} not found."
+            )
 
         self._atomic_write(remaining)
         return deleted_record
