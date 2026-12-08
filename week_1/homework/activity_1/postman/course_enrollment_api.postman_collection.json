@@ -1,0 +1,571 @@
+{
+  "info": {
+    "_postman_id": "9f63b8c0-2a11-4d8e-b7c1-82e9a1f0c001",
+    "name": "Activity 1 - Course Enrollment Management API",
+    "description": "End-to-end Postman API test suite for Course Enrollment Management (FastAPI + CSVRepository). Covers CRUD, query filtering, duplicate prevention, fee validation, PUT vs PATCH, status transition rules, and cleanup for repeatable runs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. GET /enrollments - List All",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response is an array', function () {",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. POST /enrollments - Create Divya (FastAPI, 5000)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Divya\",\n  \"email\": \"divya@example.com\",\n  \"course\": \"FastAPI\",\n  \"fee_paid\": 5000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.environment.set('divya_id', data.enrollment_id);",
+              "pm.test('New enrollment starts Active with server-generated ID', function () {",
+              "    pm.expect(data.enrollment_id).to.be.a('number');",
+              "    pm.expect(data.status).to.eql('Active');",
+              "    pm.expect(data.email).to.eql('divya@example.com');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. POST /enrollments - Create Arun (Python, 12000)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Arun\",\n  \"email\": \"arun@example.com\",\n  \"course\": \"Python\",\n  \"fee_paid\": 12000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.environment.set('arun_id', pm.response.json().enrollment_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. POST /enrollments - Create Meena (Playwright, 15000)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Meena\",\n  \"email\": \"meena@example.com\",\n  \"course\": \"Playwright\",\n  \"fee_paid\": 15000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.environment.set('meena_id', pm.response.json().enrollment_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. POST /enrollments - Duplicate Email (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Divya Duplicate\",\n  \"email\": \"DIVYA@EXAMPLE.COM\",\n  \"course\": \"FastAPI\",\n  \"fee_paid\": 5000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate email returns 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. POST /enrollments - Fee Exceeds Course Max (422)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Kiran\",\n  \"email\": \"kiran@example.com\",\n  \"course\": \"FastAPI\",\n  \"fee_paid\": 12000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Overpayment returns 422 Unprocessable Entity', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. GET /enrollments - Filter by course, status & search (AND)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments?course=FastAPI&status=Active&search=div",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments"],
+          "query": [
+            {"key": "course", "value": "FastAPI"},
+            {"key": "status", "value": "Active"},
+            {"key": "search", "value": "div"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const rows = pm.response.json();",
+              "pm.test('Combined AND filters return Divya', function () {",
+              "    pm.expect(rows.length).to.eql(1);",
+              "    pm.expect(rows[0].student_name).to.eql('Divya');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. GET /enrollments/{id} - Get Divya by ID (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{divya_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{divya_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returns expected record', function () {",
+              "    pm.expect(pm.response.json().email).to.eql('divya@example.com');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. GET /enrollments/99999 - Not Found (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/99999",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "99999"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Missing ID returns 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. PUT /enrollments/{id} - Full Replace Divya to Completed (200)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Divya R\",\n  \"email\": \"divya@example.com\",\n  \"course\": \"FastAPI\",\n  \"fee_paid\": 10000,\n  \"status\": \"Completed\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{divya_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{divya_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('PUT replaces all fields and preserves enrollment_id', function () {",
+              "    pm.expect(data.enrollment_id).to.eql(Number(pm.environment.get('divya_id')));",
+              "    pm.expect(data.student_name).to.eql('Divya R');",
+              "    pm.expect(data.fee_paid).to.eql(10000);",
+              "    pm.expect(data.status).to.eql('Completed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. PUT /enrollments/{id} - Missing Required Fields (422)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_name\": \"Divya R\",\n  \"fee_paid\": 10000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{divya_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{divya_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Incomplete PUT returns 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. PATCH /enrollments/{id} - Invalid Course Switch Over Fee (400)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"course\": \"FastAPI\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{meena_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{meena_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Course switch with existing 15000 fee > FastAPI 10000 returns 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. PATCH /enrollments/{id} - Valid Course Switch + Full Fee + Completed (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"course\": \"FastAPI\",\n  \"fee_paid\": 10000,\n  \"status\": \"Completed\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{meena_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{meena_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Valid PATCH returns 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Unspecified fields remain unchanged', function () {",
+              "    pm.expect(data.student_name).to.eql('Meena');",
+              "    pm.expect(data.course).to.eql('FastAPI');",
+              "    pm.expect(data.fee_paid).to.eql(10000);",
+              "    pm.expect(data.status).to.eql('Completed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. PATCH /enrollments/{id} - Cancel Meena Enrollment (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Cancelled\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{meena_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{meena_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Status is Cancelled', function () {",
+              "    pm.expect(pm.response.json().status).to.eql('Cancelled');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. PATCH /enrollments/{id} - Cancelled Cannot Revert to Active (400)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Active\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{meena_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{meena_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cancelled -> Active transition blocked with 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. DELETE /enrollments/{id} - Delete Divya (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{divya_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{divya_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Delete returns 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. DELETE /enrollments/{id} - Delete Missing Record (404)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{divya_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{divya_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deleting already-deleted record returns 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. DELETE /enrollments/{id} - Cleanup Arun (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{arun_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{arun_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup Arun returns 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. DELETE /enrollments/{id} - Cleanup Meena (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrollments/{{meena_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["enrollments", "{{meena_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup Meena returns 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
