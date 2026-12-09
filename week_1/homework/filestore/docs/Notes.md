@@ -401,3 +401,12 @@ Implemented the **Activity 1: Course Enrollment Management** FastAPI package, py
    pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py week_1/homework/filestore/tests/test_csv_repository.py
    ```
 3. **Run in Postman**: Import both JSON files from `week_1/homework/activity_1/postman/`, select the **Course Enrollment API - Local** environment, and run the collection via Postman Collection Runner.
+
+---
+
+create a README.md with environment setup, run commands, endpoint summary for activity_1
+
+---
+
+
+
