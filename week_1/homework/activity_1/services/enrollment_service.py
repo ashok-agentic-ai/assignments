@@ -14,13 +14,13 @@ from filestore.storage.exceptions import RecordNotFoundError
 from ..schemas.enrollment_dto import (
     COURSE_FEES,
     CourseName,
-    EnrollmentCreate,
-    EnrollmentPatch,
     EnrollmentRecord,
-    EnrollmentReplace,
     EnrollmentStatus,
 )
-from .exceptions import BusinessRuleError
+from .exceptions import BusinessRuleError, MissingFieldError
+
+_CREATE_REQUIRED_FIELDS = ("student_name", "email", "course", "fee_paid")
+_REPLACE_REQUIRED_FIELDS = ("student_name", "email", "course", "fee_paid", "status")
 
 
 class EnrollmentService:
@@ -28,6 +28,18 @@ class EnrollmentService:
 
     def __init__(self, repository: CSVRepository[EnrollmentRecord]) -> None:
         self.repository = repository
+
+    @staticmethod
+    def _require_fields(
+        payload: EnrollmentRecord, required_fields: tuple[str, ...]
+    ) -> None:
+        missing = [
+            field for field in required_fields if getattr(payload, field) is None
+        ]
+        if missing:
+            raise MissingFieldError(
+                f"Missing required field(s): {', '.join(missing)}."
+            )
 
     def list_enrollments(
         self,
@@ -46,7 +58,11 @@ class EnrollmentService:
 
         if search is not None and search.strip():
             term = search.strip().lower()
-            records = [r for r in records if term in r.student_name.lower()]
+            records = [
+                r
+                for r in records
+                if r.student_name is not None and term in r.student_name.lower()
+            ]
 
         return records
 
@@ -59,10 +75,14 @@ class EnrollmentService:
             )
         return record
 
-    def create_enrollment(self, payload: EnrollmentCreate) -> EnrollmentRecord:
+    def create_enrollment(self, payload: EnrollmentRecord) -> EnrollmentRecord:
         """Create a new enrollment; status always starts as Active."""
+        self._require_fields(payload, _CREATE_REQUIRED_FIELDS)
         data = {
-            **payload.model_dump(),
+            "student_name": payload.student_name,
+            "email": payload.email,
+            "course": payload.course,
+            "fee_paid": payload.fee_paid,
             "status": "Active",
         }
         return self.repository.create(data)
@@ -99,26 +119,40 @@ class EnrollmentService:
     def replace_enrollment(
         self,
         enrollment_id: int,
-        payload: EnrollmentReplace,
+        payload: EnrollmentRecord,
     ) -> EnrollmentRecord:
         """Full replacement (PUT) preserving enrollment_id."""
+        self._require_fields(payload, _REPLACE_REQUIRED_FIELDS)
         existing = self.get_enrollment(enrollment_id)
+
+        assert payload.course is not None
+        assert payload.fee_paid is not None
+        assert payload.status is not None
+
         self._validate_state_and_fees(
             existing=existing,
             target_course=payload.course,
             target_fee_paid=payload.fee_paid,
             target_status=payload.status,
         )
-        return self.repository.update(enrollment_id, payload.model_dump())
+        updates = {
+            "student_name": payload.student_name,
+            "email": payload.email,
+            "course": payload.course,
+            "fee_paid": payload.fee_paid,
+            "status": payload.status,
+        }
+        return self.repository.update(enrollment_id, updates)
 
     def patch_enrollment(
         self,
         enrollment_id: int,
-        payload: EnrollmentPatch,
+        payload: EnrollmentRecord,
     ) -> EnrollmentRecord:
         """Partial update (PATCH) validating merged course, fee_paid, and status."""
         existing = self.get_enrollment(enrollment_id)
         updates: dict[str, Any] = payload.model_dump(exclude_unset=True)
+        updates.pop("enrollment_id", None)
 
         if not updates:
             return existing

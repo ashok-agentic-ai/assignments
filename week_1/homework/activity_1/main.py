@@ -16,7 +16,7 @@ from filestore.storage.exceptions import DuplicateRecordError, RecordNotFoundErr
 
 from .api.enrollments_router import router as enrollments_router
 from .dependencies import DEFAULT_CSV_PATH, create_enrollment_service
-from .services.exceptions import BusinessRuleError
+from .services.exceptions import BusinessRuleError, MissingFieldError
 
 
 def create_app(csv_path: Path | None = None) -> FastAPI:
@@ -60,6 +60,15 @@ def create_app(csv_path: Path | None = None) -> FastAPI:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(MissingFieldError)
+    async def missing_field_handler(
+        request: Request, exc: MissingFieldError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={"detail": str(exc)},
         )
 
