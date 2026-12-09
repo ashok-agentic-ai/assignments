@@ -31,17 +31,26 @@ def _normalize_and_validate_email(value: str) -> str:
     return normalized
 
 
-class EnrollmentRecord(BaseModel):
-    """Persistence model matching exact enrollments.csv header order."""
+def _validate_completed_full_fee(
+    course: CourseName, fee_paid: int, status: EnrollmentStatus
+) -> None:
+    max_fee = COURSE_FEES[course]
+    if status == "Completed" and fee_paid != max_fee:
+        raise ValueError(
+            f"Enrollment can only be marked Completed when fee_paid equals "
+            f"the full course fee for {course} ({max_fee})."
+        )
+
+
+class EnrollmentBaseRecord(BaseModel):
+    """Shared base schema for enrollment API inputs (POST & PUT)."""
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    enrollment_id: int = Field(gt=0)
     student_name: str = Field(min_length=1)
     email: str
     course: CourseName
-    fee_paid: int = Field(ge=0)
-    status: EnrollmentStatus
+    fee_paid: StrictInt = Field(ge=0)
 
     @field_validator("email")
     @classmethod
@@ -49,73 +58,27 @@ class EnrollmentRecord(BaseModel):
         return _normalize_and_validate_email(value)
 
     @model_validator(mode="after")
-    def validate_fee_and_status(self) -> "EnrollmentRecord":
+    def validate_fee_against_course(self) -> "EnrollmentBaseRecord":
         max_fee = COURSE_FEES[self.course]
         if self.fee_paid > max_fee:
             raise ValueError(
                 f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
             )
-        if self.status == "Completed" and self.fee_paid != max_fee:
-            raise ValueError(
-                f"Enrollment can only be marked Completed when fee_paid equals "
-                f"the full course fee for {self.course} ({max_fee})."
-            )
         return self
 
 
-class EnrollmentCreate(BaseModel):
+class EnrollmentCreate(EnrollmentBaseRecord):
     """POST /enrollments request body. Status is always forced to Active by the service."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    student_name: str = Field(min_length=1)
-    email: str
-    course: CourseName
-    fee_paid: StrictInt = Field(ge=0)
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        return _normalize_and_validate_email(value)
-
-    @model_validator(mode="after")
-    def validate_fee_against_course(self) -> "EnrollmentCreate":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
-        return self
-
-
-class EnrollmentReplace(BaseModel):
+class EnrollmentReplace(EnrollmentBaseRecord):
     """PUT /enrollments/{enrollment_id} request body requiring all editable fields."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-
-    student_name: str = Field(min_length=1)
-    email: str
-    course: CourseName
-    fee_paid: StrictInt = Field(ge=0)
     status: EnrollmentStatus
 
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        return _normalize_and_validate_email(value)
-
     @model_validator(mode="after")
-    def validate_fee_and_status(self) -> "EnrollmentReplace":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
-        if self.status == "Completed" and self.fee_paid != max_fee:
-            raise ValueError(
-                f"Enrollment can only be marked Completed when fee_paid equals "
-                f"the full course fee for {self.course} ({max_fee})."
-            )
+    def validate_completed_status(self) -> "EnrollmentReplace":
+        _validate_completed_full_fee(self.course, self.fee_paid, self.status)
         return self
 
 
@@ -145,14 +108,34 @@ class EnrollmentPatch(BaseModel):
         return self
 
 
-class EnrollmentResponse(BaseModel):
-    """API response schema matching enrollments.csv fields."""
+class EnrollmentRecord(BaseModel):
+    """Persistence & response model matching exact enrollments.csv header order."""
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        str_strip_whitespace=True, extra="forbid", from_attributes=True
+    )
 
-    enrollment_id: int
-    student_name: str
+    enrollment_id: int = Field(gt=0)
+    student_name: str = Field(min_length=1)
     email: str
     course: CourseName
-    fee_paid: int
+    fee_paid: int = Field(ge=0)
     status: EnrollmentStatus
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        return _normalize_and_validate_email(value)
+
+    @model_validator(mode="after")
+    def validate_fee_and_status(self) -> "EnrollmentRecord":
+        max_fee = COURSE_FEES[self.course]
+        if self.fee_paid > max_fee:
+            raise ValueError(
+                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
+            )
+        _validate_completed_full_fee(self.course, self.fee_paid, self.status)
+        return self
+
+
+EnrollmentResponse = EnrollmentRecord

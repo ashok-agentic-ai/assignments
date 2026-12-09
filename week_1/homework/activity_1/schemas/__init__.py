@@ -1,6 +1,7 @@
 from .enrollment_dto import (
     COURSE_FEES,
     CourseName,
+    EnrollmentBaseRecord,
     EnrollmentCreate,
     EnrollmentPatch,
     EnrollmentRecord,
@@ -12,6 +13,7 @@ from .enrollment_dto import (
 __all__ = [
     "COURSE_FEES",
     "CourseName",
+    "EnrollmentBaseRecord",
     "EnrollmentCreate",
     "EnrollmentPatch",
     "EnrollmentRecord",
