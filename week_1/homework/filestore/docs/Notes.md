@@ -106,8 +106,6 @@ product_id,product_name,category,unit_price,quantity,reorder_level
 
 ```
 
-
-
 #### Schema #2: `data/enrollments.csv` (`Enrollment`)
 
 * **Header (exact order):** `enrollment_id,student_name,email,course,fee_paid,status`
@@ -150,7 +148,6 @@ do not use seed data. the scenario should start with the assumption that no inve
 ---
 
 Analyze the following project details. After anlyzing, come up with a plan to implemen the end points in python FASTAPI in week_1\homework\activity_1 folder structure seperating service layer with business logic seperate from api layer of fastapi. For backend persistance works into CSV by importing the CSV repository module that is already written module in folder week_1\homework\filestore\storage\csv_repository.py  ``` ACTIVITY 1: COURSE ENROLLMENT MANAGEMENT
-
 
 
 ## Scenario:
@@ -249,7 +246,7 @@ Here is the analysis and implementation plan for **Activity 1: Course Enrollment
 
 ### 1. Key Findings & Alignment with Existing `filestore`
 
-Reviewing [csv_repository.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/filestore/storage/csv_repository.py) and [enrollment.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/filestore/schemas/enrollment.py) against Activity 1's rules highlights 4 important details to handle:
+Reviewing [csv_repository.py](file:///week_1/homework/filestore/storage/csv_repository.py) and [enrollment.py](file:///week_1/homework/filestore/schemas/enrollment.py) against Activity 1's rules highlights 4 important details to handle:
 
 1. **`fee_paid` integer requirement (Rule 4):** Existing `filestore/schemas/enrollment.py` defines `fee_paid: float`, whereas Activity 1 requires a **non-negative integer** (`0 <= fee_paid <= COURSE_FEES[course]`). Activity 1's DTOs and storage model should enforce integer `fee_paid` (rejecting floats/booleans on API input while still coercing CSV strings like `"12000"` to `int`).
 2. **`Completed` requires full fee (Rule 6):** Not yet enforced in `filestore/schemas/enrollment.py`. Must be enforced on both `PUT` and `PATCH` so `status == "Completed"` is only valid when `fee_paid == COURSE_FEES[course]` (including when `PATCH` changes `course` or lowers `fee_paid`).
@@ -332,11 +329,6 @@ Using `pytest` + FastAPI `TestClient` with an isolated `tmp_path` CSV (overridin
 5. `PATCH /enrollments/{id}` updates only supplied fields, validates existing or new `fee_paid` when changing `course`, enforces status transition and completion rules, and returns `200 OK` / `404`.
 6. `DELETE /enrollments/{id}` returns `204 No Content`, removes the row permanently, preserves the CSV header, and returns `404` on second delete.
 
-```
-
----
-
-```
 
 ### Quick Clarification Before Implementing
 1. Should `week_1/homework/activity_1/data/enrollments.csv` start **empty** (auto-created on startup, matching our earlier preference), or pre-seeded with rows 101–103?
@@ -380,6 +372,7 @@ I've completed the `activity_1` package, pytest test suite, and Postman collecti
 Implemented the **Activity 1: Course Enrollment Management** FastAPI package, pytest suite, and Postman API test suite under `week_1/homework/activity_1/`:
 
 ### What Was Built
+
 1. **Dependencies**: Added `httpx` to [requirements.txt](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/requirements.txt) and installed it in `.venv`.
 2. **Schemas / DTOs** ([enrollment_dto.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_1/schemas/enrollment_dto.py)):
    - `EnrollmentRecord` (exact CSV header order: `enrollment_id,student_name,email,course,fee_paid,status`, `int` `fee_paid`, lowercase normalized email, course fee cap, and `Completed` requires full course fee).
@@ -398,6 +391,7 @@ Implemented the **Activity 1: Course Enrollment Management** FastAPI package, py
    - Validated both JSON files parse cleanly.
 
 ### How to Run Locally
+
 1. **Run the API server** (from `week_1/homework/`):
    ```bash
    uvicorn activity_1.main:app --port 8001 --reload

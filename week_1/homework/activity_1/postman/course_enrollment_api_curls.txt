@@ -1,0 +1,134 @@
+# Activity 1 - Course Enrollment Management API (cURL Commands)
+#
+# Usage in Postman:
+#   1. Start the FastAPI server from week_1/homework/:
+#        uvicorn activity_1.main:app --port 8001 --reload
+#   2. Copy any single `curl ...` block below.
+#   3. In Postman, click Import -> paste the cURL command -> click Send.
+#
+# Note: Assumes starting from an empty enrollments.csv where:
+#   Divya = enrollment_id 1, Arun = enrollment_id 2, Meena = enrollment_id 3.
+#   If your CSV already has existing rows, adjust the IDs in steps 08-19 accordingly.
+
+# 01. GET /enrollments - List All (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/enrollments'
+
+# 02. POST /enrollments - Create Divya (FastAPI, 5000) (Expected: 201 Created, id=1)
+curl -X POST 'http://localhost:8001/enrollments' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Divya",
+  "email": "divya@example.com",
+  "course": "FastAPI",
+  "fee_paid": 5000
+}'
+
+# 03. POST /enrollments - Create Arun (Python, 12000) (Expected: 201 Created, id=2)
+curl -X POST 'http://localhost:8001/enrollments' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Arun",
+  "email": "arun@example.com",
+  "course": "Python",
+  "fee_paid": 12000
+}'
+
+# 04. POST /enrollments - Create Meena (Playwright, 15000) (Expected: 201 Created, id=3)
+curl -X POST 'http://localhost:8001/enrollments' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Meena",
+  "email": "meena@example.com",
+  "course": "Playwright",
+  "fee_paid": 15000
+}'
+
+# 05. POST /enrollments - Duplicate Email (Case-Insensitive) (Expected: 409 Conflict)
+curl -X POST 'http://localhost:8001/enrollments' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Divya Duplicate",
+  "email": "DIVYA@EXAMPLE.COM",
+  "course": "FastAPI",
+  "fee_paid": 5000
+}'
+
+# 06. POST /enrollments - Fee Exceeds Course Max (Expected: 422 Unprocessable Entity)
+curl -X POST 'http://localhost:8001/enrollments' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Kiran",
+  "email": "kiran@example.com",
+  "course": "FastAPI",
+  "fee_paid": 12000
+}'
+
+# 07. GET /enrollments - Filter by course, status & search (AND) (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/enrollments?course=FastAPI&status=Active&search=div'
+
+# 08. GET /enrollments/1 - Get Divya by ID (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/enrollments/1'
+
+# 09. GET /enrollments/99999 - Not Found (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8001/enrollments/99999'
+
+# 10. PUT /enrollments/1 - Full Replace Divya to Completed (Expected: 200 OK)
+curl -X PUT 'http://localhost:8001/enrollments/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Divya R",
+  "email": "divya@example.com",
+  "course": "FastAPI",
+  "fee_paid": 10000,
+  "status": "Completed"
+}'
+
+# 11. PUT /enrollments/1 - Missing Required Fields (Expected: 422 Unprocessable Entity)
+curl -X PUT 'http://localhost:8001/enrollments/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "student_name": "Divya R",
+  "fee_paid": 10000
+}'
+
+# 12. PATCH /enrollments/3 - Invalid Course Switch Over Fee (Expected: 400 Bad Request)
+curl -X PATCH 'http://localhost:8001/enrollments/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "course": "FastAPI"
+}'
+
+# 13. PATCH /enrollments/3 - Valid Course Switch + Full Fee + Completed (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8001/enrollments/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "course": "FastAPI",
+  "fee_paid": 10000,
+  "status": "Completed"
+}'
+
+# 14. PATCH /enrollments/3 - Cancel Meena Enrollment (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8001/enrollments/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "status": "Cancelled"
+}'
+
+# 15. PATCH /enrollments/3 - Cancelled Cannot Revert to Active (Expected: 400 Bad Request)
+curl -X PATCH 'http://localhost:8001/enrollments/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "status": "Active"
+}'
+
+# 16. DELETE /enrollments/1 - Delete Divya (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8001/enrollments/1'
+
+# 17. DELETE /enrollments/1 - Delete Missing Record (Expected: 404 Not Found)
+curl -X DELETE 'http://localhost:8001/enrollments/1'
+
+# 18. DELETE /enrollments/2 - Cleanup Arun (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8001/enrollments/2'
+
+# 19. DELETE /enrollments/3 - Cleanup Meena (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8001/enrollments/3'
