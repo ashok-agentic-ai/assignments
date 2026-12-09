@@ -1,5 +1,4 @@
 enrollment_id,student_name,email,course,fee_paid,status
-4,Divya R,divya@example.com,FastAPI,10000,Active
-5,Arun,arun@example.com,Python,12000,Active
-7,Divya1,divya1@example.com,FastAPI,10000,Completed
-8,Divya2,divya2@example.com,FastAPI,5000,Active
+1,Divya R,divya@example.com,FastAPI,10000,Completed
+2,Arun,arun@example.com,Python,12000,Active
+4,Kiran,kiran@example.com,FastAPI,5000,Active
