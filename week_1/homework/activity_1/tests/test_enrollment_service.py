@@ -13,6 +13,7 @@ if str(HOMEWORK_ROOT) not in sys.path:
 
 from activity_1.dependencies import create_enrollment_service
 from activity_1.schemas.enrollment_dto import (
+    EnrollmentBaseRecord,
     EnrollmentCreate,
     EnrollmentPatch,
     EnrollmentReplace,
@@ -278,6 +279,13 @@ def test_service_replace_patch_transitions_and_delete(tmp_path: Path) -> None:
     # PATCH: Empty patch leaves record unchanged
     unchanged = service.patch_enrollment(meena.enrollment_id, EnrollmentPatch())
     assert unchanged == meena
+
+    # PATCH: Inherits EnrollmentBaseRecord validators (email & course/fee cap)
+    assert issubclass(EnrollmentPatch, EnrollmentBaseRecord)
+    with pytest.raises(ValidationError):
+        EnrollmentPatch(course="FastAPI", fee_paid=12000)
+    with pytest.raises(ValidationError):
+        EnrollmentPatch(email="not-an-email")
 
     # PATCH: Explicit null rejected
     with pytest.raises(ValidationError):

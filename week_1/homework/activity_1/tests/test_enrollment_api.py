@@ -416,9 +416,15 @@ def test_patch_partial_update_course_fee_and_cancelled_rule(tmp_path: Path) -> N
             == 400
         )
 
-        # Explicit null in PATCH rejected -> 422
+        # Explicit null and combined course/fee overpayment in PATCH rejected -> 422
         assert (
             client.patch(f"/enrollments/{mid}", json={"student_name": None}).status_code
+            == 422
+        )
+        assert (
+            client.patch(
+                f"/enrollments/{mid}", json={"course": "FastAPI", "fee_paid": 12000}
+            ).status_code
             == 422
         )
 

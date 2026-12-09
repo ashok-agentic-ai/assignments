@@ -43,7 +43,7 @@ def _validate_completed_full_fee(
 
 
 class EnrollmentBaseRecord(BaseModel):
-    """Shared base schema for enrollment API inputs (POST & PUT)."""
+    """Shared base schema for enrollment API inputs (POST, PUT, PATCH)."""
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
@@ -54,16 +54,19 @@ class EnrollmentBaseRecord(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def validate_email(cls, value: str) -> str:
+    def validate_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         return _normalize_and_validate_email(value)
 
     @model_validator(mode="after")
     def validate_fee_against_course(self) -> "EnrollmentBaseRecord":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
+        if self.course is not None and self.fee_paid is not None:
+            max_fee = COURSE_FEES[self.course]
+            if self.fee_paid > max_fee:
+                raise ValueError(
+                    f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
+                )
         return self
 
 
@@ -82,23 +85,14 @@ class EnrollmentReplace(EnrollmentBaseRecord):
         return self
 
 
-class EnrollmentPatch(BaseModel):
+class EnrollmentPatch(EnrollmentBaseRecord):
     """PATCH /enrollments/{enrollment_id} request body allowing partial updates."""
-
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     student_name: str | None = Field(default=None, min_length=1)
     email: str | None = None
     course: CourseName | None = None
     fee_paid: StrictInt | None = Field(default=None, ge=0)
     status: EnrollmentStatus | None = None
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return _normalize_and_validate_email(value)
 
     @model_validator(mode="after")
     def reject_explicit_nulls(self) -> "EnrollmentPatch":
