@@ -6,6 +6,39 @@ On startup, `data/inventory.csv` (and `.inventory.counter`) is auto-created empt
 
 ---
 
+## Use Stories Tested and Verified 
+
+- [x] List all products.
+- [x] Filter low-stock products.
+- [x] Create a valid product.
+- [x] Reject duplicate product_name. 
+- [x] Reject a product with negative quantity. / 4. quantity must be a non-negative integer.
+- [x] Sell 3 units and verify reduced stock.
+- [x] Reject a sale above available stock and verify no change.
+- [x] Restock 10 units and verify increased stock.
+- [x] PUT replaces product details; PATCH changes only price.
+- [x] Reject deletion when quantity > 0.
+- [x] Allow deletion when quantity = 0.
+
+## Busines Rules Tested and Verified
+
+- [x] product_name and category cannot be empty.
+- [x] product_name must be unique (case-insensitive) across inventory rows.
+- [x] unit_price must be greater than 0 (allow up to two decimal places).
+- [x] quantity must be a non-negative integer.
+- [x] reorder_level must be a non-negative integer.
+- [x] A product is low stock when quantity <= reorder_level.
+- [x] A sale must request a positive integer quantity and may proceed only when sufficient stock exists.
+- [x] A restock must add a positive integer quantity; it must not replace the existing quantity.
+- [x] DELETE is allowed only when the product's quantity equals 0. Otherwise return 409 Conflict.
+
+
+---
+
+[Screenshots](postman/outputs.md) of Verified outputs
+
+---
+
 ## Project Structure
 
 ```text
@@ -24,11 +57,10 @@ week_1/homework/activity_2/
 │   ├── test_inventory_service.py        # Pure service + CSVRepository unit tests
 │   └── test_inventory_api.py            # End-to-end FastAPI TestClient suite
 ├── postman/
-│   ├── inventory_stock_api.postman_collection.json
-│   ├── inventory_stock_api.postman_environment.json
-│   └── inventory_stock_api_curls.txt
-├── instructions.md                      # Antigravity agentic blueprint
-└── skills.md                            # Reusable FastAPI + CSVRepository workflow skill
+    ├── inventory_stock_api.postman_collection.json
+    ├── inventory_stock_api.postman_environment.json
+    └── inventory_stock_api_curls.txt
+
 ```
 
 ---
@@ -68,7 +100,7 @@ uvicorn activity_2.main:app --port 8002 --reload
 Run from the repository root:
 
 ```powershell
-pytest -v week_1/homework/activity_2/tests/ week_1/homework/filestore/tests/test_csv_repository.py
+pytest -v week_1/homework/activity_2/tests/
 ```
 
 ### 3. Test with Postman
@@ -101,17 +133,3 @@ pytest -v week_1/homework/activity_2/tests/ week_1/homework/filestore/tests/test
 - **Sell:** Positive integer `quantity` only; rejects with `409 Conflict` without modifying CSV if requested > available; returns `total_amount = round(sold_quantity * unit_price, 2)`.
 - **Restock:** Positive integer `quantity` only; adds to existing quantity (never overwrites).
 - **Conditional Delete:** Allowed only when `quantity == 0` (`409 Conflict` if stock remains); preserves CSV header when empty.
-
-## Required Cases Tested and Verified 
-
-- [ ] List all products.
-- [ ] Filter low-stock products.
-- [ ] Create a valid product.
-- [ ] Reject duplicate product_name.
-- [ ] Reject a product with negative quantity.
-- [ ] Sell 3 units and verify reduced stock.
-- [ ] Reject a sale above available stock and verify no change.
-- [ ] Restock 10 units and verify increased stock.
-- [ ] PUT replaces product details; PATCH changes only price.
-- [ ] Reject deletion when quantity > 0.
-- [ ] Allow deletion when quantity = 0.

@@ -96,7 +96,9 @@ uvicorn activity_1.main:app --port 8001 --reload
 Run from the repository root:
 
 ```powershell
-pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py week_1/homework/filestore/tests/test_csv_repository.py
+
+pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py 
+
 ```
 
 ### 3. Test with Postman
