@@ -1,1 +1,4 @@
 product_id,product_name,category,unit_price,quantity,reorder_level
+1,Keyboard,Accessories,800.0,15,5
+2,Mouse,Accessories,450.0,4,5
+4,Webcam HD,Accessories,2200.0,10,3
