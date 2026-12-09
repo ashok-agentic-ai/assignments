@@ -68,7 +68,7 @@ def create_app(csv_path: Path | None = None) -> FastAPI:
         request: Request, exc: MissingFieldError
     ) -> JSONResponse:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": str(exc)},
         )
 
@@ -77,7 +77,7 @@ def create_app(csv_path: Path | None = None) -> FastAPI:
         request: Request, exc: PydanticValidationError
     ) -> JSONResponse:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": exc.errors()},
         )
 
