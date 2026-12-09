@@ -100,7 +100,7 @@ pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py week_1/homewor
 
 ## Required Cases Tested and Verified 
 
-- [ ] List all enrollments.
+- [x] List all enrollments.
 - [ ] Filter active FastAPI enrollments.
 - [ ] Create a valid enrollment.
 - [ ] Reject a duplicate email.
