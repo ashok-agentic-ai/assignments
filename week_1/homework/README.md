@@ -2,6 +2,6 @@
 
 | Name | Folder |
 | --- | ----------- |
-| Activity 1 | [Course Enrollment](week_1/homework/activity_1) |
-| Activity 2 | [Inventory Management](week_1/homework/activity_2) |
+| Activity 1 | [Course Enrollment](activity_1) |
+| Activity 2 | [Inventory Management](activity_2) |
 
