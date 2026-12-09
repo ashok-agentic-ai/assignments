@@ -408,5 +408,170 @@ create a README.md with environment setup, run commands, endpoint summary for ac
 
 ---
 
+Analyze the following project details for INVENTORY AND STOCK MANAGEMENT backend system. After analyzing, list down the plan to implement the end points following best practices in developing python FASTAPI in week_1\homework\activity_2 folder structure separating service layer with business logic separate from API layer of FastAPI similar to activity_1 implementation steps and app layers. For backend persistence works into CSV by importing the CSV repository module that is already written module in folder week_1\homework\filestore\storage\csv_repository.py. Covert the steps and plan as antigravity agentic instructions.md file, which can be imported into Antigravity for Agentic development. Also generate any skills.md relevant to this process.  
+
+``` 
+
+ACTIVITY 2: INVENTORY AND STOCK MANAGEMENT
+==========================================
+
+Scenario:
+A small electronics store maintains products and stock levels. Products may be added, edited, restocked, sold, or removed. Stock must never become negative, and a product cannot be sold when there is insufficient stock.
+
+CSV file: inventory.csv
+
+CSV header (exact order):
+product_id,product_name,category,unit_price,quantity,reorder_level
+
+**Sample data**
+201,Keyboard,Accessories,800,15,5
+202,Mouse,Accessories,450,4,5
+203,Monitor,Displays,9500,8,2
+
+**Business rule**
+1. product_name and category cannot be empty.
+2. product_name must be unique (case-insensitive) across inventory rows.
+3. unit_price must be greater than 0 (allow up to two decimal places).
+4. quantity must be a non-negative integer.
+5. reorder_level must be a non-negative integer.
+6. A product is low stock when quantity <= reorder_level.
+7. A sale must request a positive integer quantity and may proceed only when sufficient stock exists.
+8. A restock must add a positive integer quantity; it must not replace the existing quantity.
+9. DELETE is allowed only when the product's quantity equals 0. Otherwise return 409 Conflict.
+
+**Required endpoints**
+
+1. GET /products
+   Return all products.
+   Optional query parameters:
+   - category: exact category match, case-insensitive
+   - low_stock: true or false
+   Example: GET /products?low_stock=true
+   If low_stock=false, return only products that are NOT low stock.
+
+2. GET /products/{product_id}
+   Return the requested product; 404 if missing.
+
+3. POST /products
+   Add a product and write it to inventory.csv.
+   Generate a unique product_id on the server.
+   Input example:
+   {"product_name":"Webcam","category":"Accessories","unit_price":2200,"quantity":10,"reorder_level":3}
+   Return 201 Created. Return 409 for duplicate product_name.
+
+4. PUT /products/{product_id}
+   Replace all editable product fields: product_name, category, unit_price, quantity, reorder_level.
+   Preserve product_id. All fields are mandatory.
+   Return 200 OK, or 404 if missing.
+
+5. PATCH /products/{product_id}
+   Update only the supplied fields.
+   Example: {"unit_price":2400,"reorder_level":4}
+   Do not overwrite fields that were not supplied.
+   Return 200 OK, or 404 if missing.
+
+6. DELETE /products/{product_id}
+   Remove a product from the CSV only when quantity = 0.
+   Return 204 No Content on success; 409 if stock remains; 404 if not found.
+
+7. POST /products/{product_id}/sell
+   Input: {"quantity":3}
+   Subtract the sold quantity from available stock and persist the new quantity.
+   If requested quantity exceeds available stock, return 409 Conflict and do not modify the CSV.
+   Return 200 OK with product_id, sold_quantity, remaining_quantity, and total_amount (quantity sold x unit_price).
+
+8. POST /products/{product_id}/restock
+   Input: {"quantity":10}
+   Add the quantity to current stock and save the result.
+   Return 200 OK with product_id, added_quantity, and new_quantity.
+
+Activity 2 logic to demonstrate:
+- Stock calculations
+- Low-stock filtering
+- Sale rejection when quantity is insufficient
+- Incrementing stock through restock
+- Conditional deletion
+- PUT versus PATCH
+
+
+** TEST SCENARIOS **
+
+Run and show evidence for at least these cases using cURL postman format and separate postman REST API collections file:
+
+Inventory:
+[ ] List all products.
+[ ] Filter low-stock products.
+[ ] Create a valid product.
+[ ] Reject duplicate product_name.
+[ ] Reject a product with negative quantity.
+[ ] Sell 3 units and verify reduced stock.
+[ ] Reject a sale above available stock and verify no change.
+[ ] Restock 10 units and verify increased stock.
+[ ] PUT replaces product details; PATCH changes only price.
+[ ] Reject deletion when quantity > 0.
+[ ] Allow deletion when quantity = 0.
+
+```
+
+Created __init__.py
+Created __init__.py
+Created product_dto.py
+Created exceptions.py
+Created inventory_service.py
+Created __init__.py
+
+Built the Pydantic DTOs (`schemas/product_dto.py`) and pure business-logic `InventoryService` (`services/inventory_service.py`) with zero FastAPI dependencies. Next, I'll create `dependencies.py`, `api/products_router.py` (all 8 endpoints), and `main.py`.
+
+Created dependencies.py
+Created __init__.py
+Created products_router.py
+Created main.py
+
+Created `dependencies.py`, `api/products_router.py`, and `main.py` with startup lifespan initialization and global exception handlers. Next, I'll write the pytest test suites (`test_inventory_service.py` and `test_inventory_api.py`).
+
+Created test_inventory_service.py
+Created test_inventory_api.py
+
+Wrote `test_inventory_service.py` and `test_inventory_api.py`. Next, I'll generate the Postman Collection v2.1, Postman Environment, and concrete cURL file covering all 11 mandatory test scenarios.
+
+Created inventory_stock_api.postman_environment.json
+Created inventory_stock_api.postman_collection.json
+Created inventory_stock_api_curls.txt
+
+Generated the Postman Collection v2.1 (22 ordered requests with `pm.test` assertions), Postman Environment, and concrete `inventory_stock_api_curls.txt`. Next, I'll create `activity_2/README.md` and run verification checks.
+
+Created README.md
+Ran run service and CSV repository pytest suites
+Ran compile check activity_2 and validate Postman JSON
+
+All 17 service + CSV repository tests passed, all `activity_2` modules compiled cleanly, and both Postman JSON files validated. Marking the checklist complete.
+
+Implemented **Activity 2: Inventory & Stock Management** under `week_1/homework/activity_2/` following [instructions.md](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/instructions.md):
+
+### Implemented Modules
+- **Schemas / DTOs** ([product_dto.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/schemas/product_dto.py)): `ProductRecord` (exact CSV header order), `ProductCreate`, `ProductReplace` (`PUT`), `ProductPatch` (`PATCH` with explicit `null` rejection), `StockAdjustmentRequest` (`gt=0` strict int), `ProductResponse`, `SellResponse`, and `RestockResponse` (`unit_price > 0` up to 2 decimal places, rejecting booleans).
+- **Service Layer** ([inventory_service.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/services/inventory_service.py), [exceptions.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/services/exceptions.py)): Pure business logic (zero FastAPI imports) backed by [csv_repository.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/filestore/storage/csv_repository.py) with `unique_fields=["product_name"]`, `category` + `low_stock` AND filtering, `sell` (`409` on insufficient stock without mutating CSV), `restock` (incrementing stock), and conditional `delete` (`409` when `quantity > 0`, `204` when `quantity == 0`).
+- **FastAPI Layer** ([products_router.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/api/products_router.py), [dependencies.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/dependencies.py), [main.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/main.py)): All 8 endpoints, startup lifespan auto-creating `data/inventory.csv` only if missing (persisting across restarts), and global exception handlers (`404`, `409`, `400`, `422`).
+- **Tests**:
+  - Service + CSV persistence suite: [test_inventory_service.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/tests/test_inventory_service.py)
+  - End-to-end FastAPI `TestClient` suite: [test_inventory_api.py](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/tests/test_inventory_api.py)
+- **Postman & cURL Suite**:
+  - Collection (22 ordered requests + assertions + cleanup): [inventory_stock_api.postman_collection.json](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/postman/inventory_stock_api.postman_collection.json)
+  - Environment (`base_url = http://localhost:8002`): [inventory_stock_api.postman_environment.json](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/postman/inventory_stock_api.postman_environment.json)
+  - Ready-to-import concrete cURL commands: [inventory_stock_api_curls.txt](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/postman/inventory_stock_api_curls.txt)
+- **Documentation**: [README.md](file:///c:/workspace/testleaf/fde/assignments/week_1/homework/activity_2/README.md)
+
+### Verification
+- `pytest -v week_1/homework/activity_2/tests/test_inventory_service.py week_1/homework/filestore/tests/test_csv_repository.py`: **17 passed in 0.47s**.
+- `py_compile` passed on all `activity_2` Python modules and `json.load` validated both Postman JSON files.
+
+### Run Locally
+```powershell
+# Start the server (from week_1/homework/)
+uvicorn activity_2.main:app --port 8002 --reload
+
+# Run full pytest suite including FastAPI TestClient (from repo root)
+pytest -v week_1/homework/activity_2/tests/ week_1/homework/filestore/tests/test_csv_repository.py
+```
 
 

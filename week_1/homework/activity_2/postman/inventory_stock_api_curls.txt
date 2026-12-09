@@ -1,0 +1,153 @@
+# Activity 2 - Inventory & Stock Management API (cURL Commands)
+#
+# Usage in Postman:
+#   1. Start the FastAPI server from week_1/homework/:
+#        uvicorn activity_2.main:app --port 8002 --reload
+#   2. Copy any single `curl ...` block below.
+#   3. In Postman, click Import -> paste the cURL command -> click Send.
+#
+# Note: Assumes starting from an empty inventory.csv where:
+#   Keyboard = product_id 1, Mouse = product_id 2, Webcam = product_id 3.
+#   If your CSV already has existing rows, adjust the IDs in steps 09-22 accordingly.
+
+# 01. POST /products - Create Keyboard (Stock 15, Reorder 5) (Expected: 201 Created, id=1)
+curl -X POST 'http://localhost:8002/products' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "Keyboard",
+  "category": "Accessories",
+  "unit_price": 800,
+  "quantity": 15,
+  "reorder_level": 5
+}'
+
+# 02. POST /products - Create Mouse (Low Stock: 4 <= 5) (Expected: 201 Created, id=2)
+curl -X POST 'http://localhost:8002/products' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "Mouse",
+  "category": "Accessories",
+  "unit_price": 450,
+  "quantity": 4,
+  "reorder_level": 5
+}'
+
+# 03. POST /products - Create Webcam (Expected: 201 Created, id=3)
+curl -X POST 'http://localhost:8002/products' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "Webcam",
+  "category": "Accessories",
+  "unit_price": 2200,
+  "quantity": 10,
+  "reorder_level": 3
+}'
+
+# 04. GET /products - List All Products (Expected: 200 OK)
+curl -X GET 'http://localhost:8002/products'
+
+# 05. GET /products?low_stock=true - Filter Low-Stock Products (Expected: 200 OK)
+curl -X GET 'http://localhost:8002/products?low_stock=true'
+
+# 06. GET /products?category=accessories&low_stock=false - Filter Not Low-Stock (Expected: 200 OK)
+curl -X GET 'http://localhost:8002/products?category=accessories&low_stock=false'
+
+# 07. POST /products - Reject Duplicate product_name (Expected: 409 Conflict)
+curl -X POST 'http://localhost:8002/products' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "WEBCAM",
+  "category": "Accessories",
+  "unit_price": 2200,
+  "quantity": 5,
+  "reorder_level": 2
+}'
+
+# 08. POST /products - Reject Negative Quantity (Expected: 422 Unprocessable Entity)
+curl -X POST 'http://localhost:8002/products' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "Headset",
+  "category": "Audio",
+  "unit_price": 1800,
+  "quantity": -5,
+  "reorder_level": 2
+}'
+
+# 09. POST /products/3/sell - Sell 3 Units of Webcam (Expected: 200 OK, remaining=7, total=6600)
+curl -X POST 'http://localhost:8002/products/3/sell' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 3
+}'
+
+# 10. POST /products/3/sell - Reject Sale Above Available Stock (Expected: 409 Conflict)
+curl -X POST 'http://localhost:8002/products/3/sell' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 50
+}'
+
+# 11. GET /products/3 - Verify Webcam Stock Unchanged at 7 (Expected: 200 OK)
+curl -X GET 'http://localhost:8002/products/3'
+
+# 12. POST /products/3/restock - Restock 10 Units (Expected: 200 OK, new_quantity=17)
+curl -X POST 'http://localhost:8002/products/3/restock' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 10
+}'
+
+# 13. PUT /products/3 - Full Replace Webcam Details (Expected: 200 OK)
+curl -X PUT 'http://localhost:8002/products/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "product_name": "HD Webcam",
+  "category": "Video",
+  "unit_price": 2500,
+  "quantity": 5,
+  "reorder_level": 2
+}'
+
+# 14. PATCH /products/3 - Change Only Price (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8002/products/3' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "unit_price": 2400
+}'
+
+# 15. DELETE /products/3 - Reject Deletion When quantity > 0 (Expected: 409 Conflict)
+curl -X DELETE 'http://localhost:8002/products/3'
+
+# 16. POST /products/3/sell - Sell Remaining 5 Units to Reach Zero Stock (Expected: 200 OK)
+curl -X POST 'http://localhost:8002/products/3/sell' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 5
+}'
+
+# 17. DELETE /products/3 - Allow Deletion When quantity == 0 (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8002/products/3'
+
+# 18. DELETE /products/3 - Delete Missing Product (Expected: 404 Not Found)
+curl -X DELETE 'http://localhost:8002/products/3'
+
+# 19. PATCH /products/1 - Zero Keyboard Stock for Cleanup (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8002/products/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 0
+}'
+
+# 20. DELETE /products/1 - Cleanup Keyboard (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8002/products/1'
+
+# 21. PATCH /products/2 - Zero Mouse Stock for Cleanup (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8002/products/2' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "quantity": 0
+}'
+
+# 22. DELETE /products/2 - Cleanup Mouse (Expected: 204 No Content)
+curl -X DELETE 'http://localhost:8002/products/2'

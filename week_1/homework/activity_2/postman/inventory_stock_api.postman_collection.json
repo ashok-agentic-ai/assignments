@@ -1,0 +1,665 @@
+{
+  "info": {
+    "_postman_id": "d2a7e510-7c43-4f88-a1b2-93c4d6e80002",
+    "name": "Activity 2 - Inventory & Stock Management API",
+    "description": "End-to-end Postman API test suite for Inventory & Stock Management (FastAPI + CSVRepository). Covers all 11 mandatory scenarios plus cleanup for repeatable runs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. POST /products - Create Keyboard (Stock 15, Reorder 5)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"Keyboard\",\n  \"category\": \"Accessories\",\n  \"unit_price\": 800,\n  \"quantity\": 15,\n  \"reorder_level\": 5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.environment.set('keyboard_id', data.product_id);",
+              "pm.test('Server generated product_id', function () {",
+              "    pm.expect(data.product_id).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. POST /products - Create Mouse (Low Stock: 4 <= 5)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"Mouse\",\n  \"category\": \"Accessories\",\n  \"unit_price\": 450,\n  \"quantity\": 4,\n  \"reorder_level\": 5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.environment.set('mouse_id', pm.response.json().product_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. POST /products - Create Webcam (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"Webcam\",\n  \"category\": \"Accessories\",\n  \"unit_price\": 2200,\n  \"quantity\": 10,\n  \"reorder_level\": 3\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.environment.set('webcam_id', pm.response.json().product_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. GET /products - List All Products (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returns array with at least 3 products', function () {",
+              "    pm.expect(pm.response.json().length).to.be.at.least(3);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. GET /products?low_stock=true - Filter Low-Stock Products (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products?low_stock=true",
+          "host": ["{{base_url}}"],
+          "path": ["products"],
+          "query": [{"key": "low_stock", "value": "true"}]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const rows = pm.response.json();",
+              "pm.test('All returned products have quantity <= reorder_level', function () {",
+              "    pm.expect(rows.length).to.be.at.least(1);",
+              "    rows.forEach(p => pm.expect(p.quantity).to.be.at.most(p.reorder_level));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. GET /products?category=accessories&low_stock=false - Filter Not Low-Stock (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products?category=accessories&low_stock=false",
+          "host": ["{{base_url}}"],
+          "path": ["products"],
+          "query": [
+            {"key": "category", "value": "accessories"},
+            {"key": "low_stock", "value": "false"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const rows = pm.response.json();",
+              "pm.test('Returned products have quantity > reorder_level', function () {",
+              "    rows.forEach(p => pm.expect(p.quantity).to.be.above(p.reorder_level));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. POST /products - Reject Duplicate product_name (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"WEBCAM\",\n  \"category\": \"Accessories\",\n  \"unit_price\": 2200,\n  \"quantity\": 5,\n  \"reorder_level\": 2\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate product_name returns 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. POST /products - Reject Negative Quantity (422)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"Headset\",\n  \"category\": \"Audio\",\n  \"unit_price\": 1800,\n  \"quantity\": -5,\n  \"reorder_level\": 2\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products",
+          "host": ["{{base_url}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Negative quantity returns 422 Unprocessable Entity', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. POST /products/{id}/sell - Sell 3 Units of Webcam (200)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 3\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}/sell",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}", "sell"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Stock reduced to 7 and total_amount is 6600', function () {",
+              "    pm.expect(data.sold_quantity).to.eql(3);",
+              "    pm.expect(data.remaining_quantity).to.eql(7);",
+              "    pm.expect(data.total_amount).to.eql(6600);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. POST /products/{id}/sell - Reject Sale Above Available Stock (409)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 50\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}/sell",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}", "sell"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Insufficient stock returns 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. GET /products/{id} - Verify Webcam Stock Unchanged at 7 (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Stock remained 7 after rejected sale', function () {",
+              "    pm.expect(pm.response.json().quantity).to.eql(7);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. POST /products/{id}/restock - Restock 10 Units (200)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 10\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}/restock",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}", "restock"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('Stock incremented from 7 to 17', function () {",
+              "    pm.expect(data.added_quantity).to.eql(10);",
+              "    pm.expect(data.new_quantity).to.eql(17);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. PUT /products/{id} - Full Replace Webcam Details (200)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"HD Webcam\",\n  \"category\": \"Video\",\n  \"unit_price\": 2500,\n  \"quantity\": 5,\n  \"reorder_level\": 2\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('PUT replaces all fields and preserves product_id', function () {",
+              "    pm.expect(data.product_name).to.eql('HD Webcam');",
+              "    pm.expect(data.category).to.eql('Video');",
+              "    pm.expect(data.quantity).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. PATCH /products/{id} - Change Only Price (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"unit_price\": 2400\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.test('PATCH updates only unit_price and keeps other fields intact', function () {",
+              "    pm.expect(data.unit_price).to.eql(2400);",
+              "    pm.expect(data.product_name).to.eql('HD Webcam');",
+              "    pm.expect(data.quantity).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. DELETE /products/{id} - Reject Deletion When quantity > 0 (409)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deletion with remaining stock returns 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. POST /products/{id}/sell - Sell Remaining 5 Units to Reach Zero Stock (200)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}/sell",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}", "sell"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Remaining stock is 0', function () {",
+              "    pm.expect(pm.response.json().remaining_quantity).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. DELETE /products/{id} - Allow Deletion When quantity == 0 (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deletion at zero stock returns 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. DELETE /products/{id} - Delete Missing Product (404)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{webcam_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{webcam_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deleting missing product returns 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. PATCH /products/{id} - Zero Keyboard Stock for Cleanup (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 0\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{keyboard_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{keyboard_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Keyboard stock set to 0', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. DELETE /products/{id} - Cleanup Keyboard (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{keyboard_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{keyboard_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup Keyboard returns 204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21. PATCH /products/{id} - Zero Mouse Stock for Cleanup (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 0\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/products/{{mouse_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{mouse_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Mouse stock set to 0', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. DELETE /products/{id} - Cleanup Mouse (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/products/{{mouse_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["products", "{{mouse_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup Mouse returns 204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
