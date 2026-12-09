@@ -97,3 +97,16 @@ pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py week_1/homewor
 - **Initial Status:** New enrollments created via `POST` always start with `status = "Active"`.
 - **Completion Rule:** `status = "Completed"` is allowed only when `fee_paid` equals the full course fee.
 - **Cancellation Rule:** A `Cancelled` enrollment cannot transition back to `Active` or `Completed` (`400 Bad Request`).
+
+## Required Cases Tested and Verified 
+
+- [ ] List all enrollments.
+- [ ] Filter active FastAPI enrollments.
+- [ ] Create a valid enrollment.
+- [ ] Reject a duplicate email.
+- [ ] Reject fee_paid greater than course fee.
+- [ ] Reject Completed status when full fee is not paid.
+- [ ] PUT updates all editable fields.
+- [ ] PATCH updates only fee_paid, leaving other fields unchanged.
+- [ ] Reject reactivating a Cancelled enrollment.
+- [ ] DELETE an enrollment and confirm it no longer exists.

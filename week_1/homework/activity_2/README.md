@@ -101,3 +101,17 @@ pytest -v week_1/homework/activity_2/tests/ week_1/homework/filestore/tests/test
 - **Sell:** Positive integer `quantity` only; rejects with `409 Conflict` without modifying CSV if requested > available; returns `total_amount = round(sold_quantity * unit_price, 2)`.
 - **Restock:** Positive integer `quantity` only; adds to existing quantity (never overwrites).
 - **Conditional Delete:** Allowed only when `quantity == 0` (`409 Conflict` if stock remains); preserves CSV header when empty.
+
+## Required Cases Tested and Verified 
+
+- [ ] List all products.
+- [ ] Filter low-stock products.
+- [ ] Create a valid product.
+- [ ] Reject duplicate product_name.
+- [ ] Reject a product with negative quantity.
+- [ ] Sell 3 units and verify reduced stock.
+- [ ] Reject a sale above available stock and verify no change.
+- [ ] Restock 10 units and verify increased stock.
+- [ ] PUT replaces product details; PATCH changes only price.
+- [ ] Reject deletion when quantity > 0.
+- [ ] Allow deletion when quantity = 0.
