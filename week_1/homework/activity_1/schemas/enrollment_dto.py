@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StrictInt,
     field_validator,
     model_validator,
 )
@@ -32,103 +31,32 @@ def _normalize_and_validate_email(value: str) -> str:
 
 
 class EnrollmentRecord(BaseModel):
-    """Persistence model matching exact enrollments.csv header order."""
+    """Unified enrollment schema used for CSV persistence, API requests (POST/PUT/PATCH), and responses."""
 
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(
+        str_strip_whitespace=True, extra="forbid", from_attributes=True
+    )
 
-    enrollment_id: int = Field(gt=0)
-    student_name: str = Field(min_length=1)
-    email: str
-    course: CourseName
-    fee_paid: int = Field(ge=0)
-    status: EnrollmentStatus
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        return _normalize_and_validate_email(value)
-
-    @model_validator(mode="after")
-    def validate_fee_and_status(self) -> "EnrollmentRecord":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
-        if self.status == "Completed" and self.fee_paid != max_fee:
-            raise ValueError(
-                f"Enrollment can only be marked Completed when fee_paid equals "
-                f"the full course fee for {self.course} ({max_fee})."
-            )
-        return self
-
-
-class EnrollmentCreate(BaseModel):
-    """POST /enrollments request body. Status is always forced to Active by the service."""
-
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-
-    student_name: str = Field(min_length=1)
-    email: str
-    course: CourseName
-    fee_paid: StrictInt = Field(ge=0)
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        return _normalize_and_validate_email(value)
-
-    @model_validator(mode="after")
-    def validate_fee_against_course(self) -> "EnrollmentCreate":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
-        return self
-
-
-class EnrollmentReplace(BaseModel):
-    """PUT /enrollments/{enrollment_id} request body requiring all editable fields."""
-
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-
-    student_name: str = Field(min_length=1)
-    email: str
-    course: CourseName
-    fee_paid: StrictInt = Field(ge=0)
-    status: EnrollmentStatus
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        return _normalize_and_validate_email(value)
-
-    @model_validator(mode="after")
-    def validate_fee_and_status(self) -> "EnrollmentReplace":
-        max_fee = COURSE_FEES[self.course]
-        if self.fee_paid > max_fee:
-            raise ValueError(
-                f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
-            )
-        if self.status == "Completed" and self.fee_paid != max_fee:
-            raise ValueError(
-                f"Enrollment can only be marked Completed when fee_paid equals "
-                f"the full course fee for {self.course} ({max_fee})."
-            )
-        return self
-
-
-class EnrollmentPatch(BaseModel):
-    """PATCH /enrollments/{enrollment_id} request body allowing partial updates."""
-
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-
+    enrollment_id: int | None = Field(default=None, gt=0)
     student_name: str | None = Field(default=None, min_length=1)
     email: str | None = None
     course: CourseName | None = None
-    fee_paid: StrictInt | None = Field(default=None, ge=0)
+    fee_paid: int | None = Field(default=None, ge=0)
     status: EnrollmentStatus | None = None
+
+    @field_validator("fee_paid", mode="before")
+    @classmethod
+    def validate_fee_is_integer(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool) or isinstance(value, float):
+            raise ValueError("fee_paid must be an integer.")
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped or not stripped.lstrip("-").isdigit():
+                raise ValueError("fee_paid must be an integer.")
+            return int(stripped)
+        return value
 
     @field_validator("email")
     @classmethod
@@ -138,21 +66,20 @@ class EnrollmentPatch(BaseModel):
         return _normalize_and_validate_email(value)
 
     @model_validator(mode="after")
-    def reject_explicit_nulls(self) -> "EnrollmentPatch":
+    def validate_fields_and_rules(self) -> "EnrollmentRecord":
         for field_name in self.model_fields_set:
             if getattr(self, field_name) is None:
                 raise ValueError(f"Field '{field_name}' cannot be null.")
+
+        if self.course is not None and self.fee_paid is not None:
+            max_fee = COURSE_FEES[self.course]
+            if self.fee_paid > max_fee:
+                raise ValueError(
+                    f"fee_paid ({self.fee_paid}) exceeds total fee for {self.course} ({max_fee})."
+                )
+            if self.status == "Completed" and self.fee_paid != max_fee:
+                raise ValueError(
+                    f"Enrollment can only be marked Completed when fee_paid equals "
+                    f"the full course fee for {self.course} ({max_fee})."
+                )
         return self
-
-
-class EnrollmentResponse(BaseModel):
-    """API response schema matching enrollments.csv fields."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    enrollment_id: int
-    student_name: str
-    email: str
-    course: CourseName
-    fee_paid: int
-    status: EnrollmentStatus
