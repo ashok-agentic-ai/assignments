@@ -98,15 +98,27 @@ pytest -v week_1/homework/activity_1/tests/test_enrollment_api.py week_1/homewor
 - **Completion Rule:** `status = "Completed"` is allowed only when `fee_paid` equals the full course fee.
 - **Cancellation Rule:** A `Cancelled` enrollment cannot transition back to `Active` or `Completed` (`400 Bad Request`).
 
-## Required Cases Tested and Verified 
+## Mandatory Cases Tested and Verified 
 
 - [x] List all enrollments.
-- [ ] Filter active FastAPI enrollments.
-- [ ] Create a valid enrollment.
-- [ ] Reject a duplicate email.
-- [ ] Reject fee_paid greater than course fee.
-- [ ] Reject Completed status when full fee is not paid.
-- [ ] PUT updates all editable fields.
-- [ ] PATCH updates only fee_paid, leaving other fields unchanged.
-- [ ] Reject reactivating a Cancelled enrollment.
-- [ ] DELETE an enrollment and confirm it no longer exists.
+- [x] Filter active FastAPI enrollments.
+- [x] Create a valid enrollment.
+- [x] Reject a duplicate email.
+- [x] Reject fee_paid greater than course fee.
+- [x] Reject Completed status when full fee is not paid.
+- [x] PUT updates all editable fields.
+- [x] PATCH updates only fee_paid, leaving other fields unchanged.
+- [x] Reject reactivating a Cancelled enrollment.
+- [x] DELETE an enrollment and confirm it no longer exists.
+
+## Busines Rules Tested and Verified
+
+Business rules:
+- [x] student_name cannot be empty. 
+- [x] email must have a valid email format and must be unique (case-insensitive) among all existing enrollment rows.
+- [x] course must be one of the three allowed courses.
+- [x] fee_paid must be a non-negative integer and must not exceed the selected course's total fee. 
+- [x] New enrollments always start with status = Active.
+- [x] An enrollment can be marked Completed only when fee_paid equals the full course fee.
+- [x] A Cancelled enrollment cannot be changed back to Active or Completed.
+- [x] Deleting an enrollment removes its row permanently from the CSV file.

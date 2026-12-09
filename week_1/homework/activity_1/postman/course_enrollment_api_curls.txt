@@ -132,3 +132,11 @@ curl -X DELETE 'http://localhost:8001/enrollments/2'
 
 # 19. DELETE /enrollments/3 - Cleanup Meena (Expected: 204 No Content)
 curl -X DELETE 'http://localhost:8001/enrollments/3'
+
+# 20. Reject Completed status when full fee is not paid.
+curl --location --request PATCH 'http://localhost:8001/enrollments/4' \
+--header 'Content-Type: application/json' \
+--data '{
+  "course": "FastAPI",
+  "status": "Completed"
+}'
