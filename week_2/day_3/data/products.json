@@ -1,0 +1,64 @@
+[
+  {
+    "product_id": 101,
+    "amount": 1500,
+    "quantity": 10,
+    "rating": 5,
+    "description": "Wireless Mechanical Keyboard"
+  },
+  {
+    "product_id": 102,
+    "amount": 750,
+    "quantity": 4,
+    "description": "Optical Mouse (rating omitted)"
+  },
+  {
+    "product_id": -1,
+    "amount": 500,
+    "quantity": 5,
+    "rating": 4,
+    "description": "Negative product ID"
+  },
+  {
+    "product_id": 103,
+    "amount": 9500,
+    "quantity": 0,
+    "rating": null,
+    "description": "27-inch IPS Monitor (out of stock)"
+  },
+  {
+    "product_id": 104,
+    "amount": 0,
+    "quantity": 8,
+    "rating": 3,
+    "description": "Zero amount product"
+  },
+  {
+    "product_id": 105,
+    "amount": 1200,
+    "quantity": -3,
+    "rating": 4,
+    "description": "Negative quantity product"
+  },
+  {
+    "product_id": 106,
+    "amount": 2200,
+    "quantity": 6,
+    "rating": 6,
+    "description": "Rating exceeds max of 5"
+  },
+  {
+    "product_id": 107,
+    "amount": 899,
+    "quantity": 12,
+    "rating": 1,
+    "description": "USB-C Hub"
+  },
+  {
+    "product_id": 108,
+    "amount": 1100,
+    "quantity": 2,
+    "rating": 0,
+    "description": "   "
+  }
+]

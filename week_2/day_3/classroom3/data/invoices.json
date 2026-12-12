@@ -1,0 +1,206 @@
+[
+    {
+        "invoice_id": "INV-101",
+        "vendor_name": "ABC Ltd",
+        "amount": "85000",
+        "status": "PENDING",
+        "address": {
+            "street": "123 Main St",
+            "city": "New York",
+            "state": "NY",
+            "zip": "10001"
+        }
+    },
+    {
+        "invoice_id": "INV-102",
+        "vendor_name": "XYZ Corp",
+        "amount": "142500",
+        "status": "PENDING",
+        "address": {
+            "street": "456 Oak Ave",
+            "city": "Los Angeles",
+            "state": "CA",
+            "zip": "90210"
+        }
+    },
+    {
+        "invoice_id": "INV-103",
+        "vendor_name": "Samsung",
+        "amount": "",
+        "status": "PAID",
+        "address": {
+            "street": "789 Tech Pkwy",
+            "city": "San Jose",
+            "state": "CA",
+            "zip": "95134"
+        }
+    },
+    {
+        "invoice_id": "INV-104",
+        "vendor_name": "Microsoft",
+        "amount": "550000",
+        "status": "PENDING",
+        "address": {
+            "street": "1 Microsoft Way",
+            "city": "Redmond",
+            "state": "WA",
+            "zip": "98052"
+        }
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "TCS",
+        "amount": "75000",
+        "status": "PENDING",
+        "address": {
+            "street": "379 Thornall St",
+            "city": "Edison",
+            "state": "NJ",
+            "zip": "08837"
+        }
+    },
+    {
+        "invoice_id": "INV-106",
+        "vendor_name": "Siemens",
+        "amount": "25000",
+        "status": "PAID",
+        "address": {
+            "street": "300 New Jersey Ave",
+            "city": "Washington",
+            "state": "DC",
+            "zip": "20001"
+        }
+    },
+    {
+        "invoice_id": "INV-107",
+        "vendor_name": "Amazon",
+        "amount": "120000",
+        "status": "PENDING",
+        "address": {
+            "street": "410 Terry Ave N",
+            "city": "Seattle",
+            "state": "WA",
+            "zip": "98109"
+        }
+    },
+    {
+        "invoice_id": "INV-108",
+        "vendor_name": "Accenture",
+        "amount": "95000",
+        "status": "PAID",
+        "address": {
+            "street": "500 W Madison St",
+            "city": "Chicago",
+            "state": "IL",
+            "zip": "60661"
+        }
+    },
+    {
+        "invoice_id": "INV-109",
+        "vendor_name": "Cisco",
+        "amount": "INVALID",
+        "status": "PENDING",
+        "address": {
+            "street": "170 W Tasman Dr",
+            "city": "San Jose",
+            "state": "CA",
+            "zip": "95134"
+        }
+    },
+    {
+        "invoice_id": "INV-110",
+        "vendor_name": "Salesforce",
+        "amount": "50000",
+        "status": "PENDING",
+        "address": {
+            "street": "415 Mission St",
+            "city": "San Francisco",
+            "state": "CA",
+            "zip": "94105"
+        }
+    },
+    {
+        "invoice_id": "INV-111",
+        "vendor_name": "Mastercard",
+        "amount": "180000",
+        "status": "PAID",
+        "address": {
+            "street": "2000 Purchase St",
+            "city": "Purchase",
+            "state": "NY",
+            "zip": "10577"
+        }
+    },
+    {
+        "invoice_id": "INV-112",
+        "vendor_name": "Wipro",
+        "amount": "65000",
+        "status": "PENDING",
+        "address": {
+            "street": "2 Tower Center Blvd",
+            "city": "East Brunswick",
+            "state": "NJ",
+            "zip": "08816"
+        }
+    },
+    {
+        "invoice_id": "INV-113",
+        "vendor_name": "Capgemini Services",
+        "amount": "50001",
+        "status": "PENDING",
+        "address": {
+            "street": "79 5th Ave",
+            "city": "New York",
+            "state": "NY",
+            "zip": "10003"
+        }
+    },
+    {
+        "invoice_id": "INV-114",
+        "vendor_name": "Oracle Systems",
+        "amount": "49999",
+        "status": "PAID",
+        "address": {
+            "street": "2300 Oracle Way",
+            "city": "Austin",
+            "state": "TX",
+            "zip": "78741"
+        }
+    },
+    {
+        "invoice_id": "INV-115",
+        "vendor_name": "Bosch",
+        "amount": "110000",
+        "status": "PENDING",
+        "address": {
+            "street": "38000 Hills Tech Dr",
+            "city": "Farmington Hills",
+            "state": "MI",
+            "zip": "48331"
+        }
+    },
+    {
+        "invoice_id": "INV-116",
+        "vendor_name": "SAP Systems",
+        "amount": "135000",
+        "status": "PENDING",
+        "address": {
+            "street": "3999 West Chester Pike",
+            "city": "Newtown Square",
+            "state": "PA",
+            "zip": "19073"
+        }
+    },
+    {
+        "invoice_id": "INV-117",
+        "vendor_name": "Nvidia",
+        "amount": 250000.0,
+        "status": "PENDING",
+        "address": {
+            "street": "2788 San Tomas Expy",
+            "city": "Santa Clara",
+            "state": "CA",
+            "zip": "95051"
+        }
+    }
+]
