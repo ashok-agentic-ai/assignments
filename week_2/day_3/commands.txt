@@ -1,0 +1,9 @@
+CREATE USER fde_user WITH PASSWORD 'login@123';
+
+CREATE DATABASE fde_db OWNER fde_user;
+
+psql -U postgres
+\du fde_user
+ALTER USER fde_user WITH PASSWORD 'new_password_123';
+\q
+psql -h 127.0.0.1 -U fde_user -d fde_db
