@@ -48,9 +48,26 @@ def add_invoice(invoice: Invoice) -> dict[str, Any]:
 
 
 def modify_invoice(invoice_id: int, invoice: Invoice) -> dict[str, Any] | None:
-    """Update an existing invoice (preserving invoice_id) and return it with approval."""
+    """Replace an existing invoice (preserving invoice_id) and return it with approval."""
     payload = {**invoice.model_dump(), "id": invoice_id}
     updated = repository.update_invoice(invoice_id, payload)
+    if updated is None:
+        return None
+    return {**updated, "approval": determine_approval(updated)}
+
+
+def patch_invoice(
+    invoice_id: int,
+    updates: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Partially update an existing invoice and return it with its approval."""
+    existing = repository.read_invoice(invoice_id)
+    if existing is None:
+        return None
+
+    merged = {**existing, **updates, "id": invoice_id}
+    validated = Invoice.model_validate(merged)
+    updated = repository.update_invoice(invoice_id, validated.model_dump())
     if updated is None:
         return None
     return {**updated, "approval": determine_approval(updated)}

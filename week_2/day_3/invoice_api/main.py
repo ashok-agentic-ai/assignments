@@ -2,11 +2,13 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
 
-from models import Invoice
+from models import Invoice, InvoicePatch
 from service import (
     add_invoice,
     get_all_invoices,
     get_invoice_by_id,
+    modify_invoice,
+    patch_invoice,
     remove_invoice,
 )
 
@@ -41,6 +43,31 @@ def create_invoice(invoice: Invoice) -> dict[str, Any]:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
+
+
+@app.put("/invoices/{id}", status_code=status.HTTP_200_OK)
+def replace_invoice(id: int, invoice: Invoice) -> dict[str, Any]:
+    """Replace all fields of an existing invoice (preserving id); return 404 if missing."""
+    updated = modify_invoice(id, invoice)
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Invoice with id={id} not found.",
+        )
+    return updated
+
+
+@app.patch("/invoices/{id}", status_code=status.HTTP_200_OK)
+def update_invoice_partial(id: int, payload: InvoicePatch) -> dict[str, Any]:
+    """Partially update an existing invoice; return 404 if missing."""
+    updates = payload.model_dump(exclude_unset=True)
+    updated = patch_invoice(id, updates)
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Invoice with id={id} not found.",
+        )
+    return updated
 
 
 @app.delete("/invoices/{id}", status_code=status.HTTP_200_OK)

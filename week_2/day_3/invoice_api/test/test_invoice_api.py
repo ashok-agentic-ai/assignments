@@ -122,3 +122,50 @@ def test_delete_invoice_11_gives_200_then_get_gives_404(client: TestClient) -> N
 def test_delete_invoice_999_gives_404(client: TestClient) -> None:
     resp = client.delete("/invoices/999")
     assert resp.status_code == 404
+
+
+def test_put_replaces_invoice_and_recalculates_approval(client: TestClient) -> None:
+    resp = client.put(
+        "/invoices/1",
+        json={
+            "id": 999,
+            "vendor": "Acme Updated",
+            "amount": 150000,
+            "status": "PAID",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["id"] == 1  # Path ID preserved
+    assert body["vendor"] == "Acme Updated"
+    assert body["amount"] == 150000
+    assert body["status"] == "PAID"
+    assert body["approval"] == "FINANCE_REVIEW"
+
+    assert (
+        client.put(
+            "/invoices/999",
+            json={"id": 999, "vendor": "Ghost", "amount": 5000, "status": "PENDING"},
+        ).status_code
+        == 404
+    )
+
+
+def test_patch_updates_supplied_fields_and_recalculates_approval(
+    client: TestClient,
+) -> None:
+    # Invoice 1 starts as Acme Supplies, amount=5000 (STANDARD), status=PENDING
+    resp = client.patch("/invoices/1", json={"amount": 30000})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["id"] == 1
+    assert body["vendor"] == "Acme Supplies"  # Unchanged
+    assert body["amount"] == 30000
+    assert body["status"] == "PENDING"  # Unchanged
+    assert body["approval"] == "MANAGER_REVIEW"
+
+    # Invalid negative amount on PATCH -> 422
+    assert client.patch("/invoices/1", json={"amount": -10}).status_code == 422
+
+    # Missing ID -> 404
+    assert client.patch("/invoices/999", json={"amount": 5000}).status_code == 404

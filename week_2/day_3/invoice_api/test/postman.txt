@@ -53,3 +53,44 @@ curl -X GET 'http://localhost:8001/invoices/11'
 
 # 8. DELETE /invoices/999 - Delete missing invoice (Expected: 404 Not Found)
 curl -X DELETE 'http://localhost:8001/invoices/999'
+
+# 9. PUT /invoices/1 - Full replace invoice id=1 (Expected: 200 OK, approval=FINANCE_REVIEW)
+curl -X PUT 'http://localhost:8001/invoices/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 1,
+  "vendor": "Acme Updated",
+  "amount": 150000,
+  "status": "PAID"
+}'
+
+# 10. PUT /invoices/999 - Replace missing invoice (Expected: 404 Not Found)
+curl -X PUT 'http://localhost:8001/invoices/999' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 999,
+  "vendor": "Ghost Co",
+  "amount": 5000,
+  "status": "PENDING"
+}'
+
+# 11. PATCH /invoices/1 - Partial update amount only (Expected: 200 OK, approval=MANAGER_REVIEW)
+curl -X PATCH 'http://localhost:8001/invoices/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "amount": 30000
+}'
+
+# 12. PATCH /invoices/1 - Invalid negative amount (Expected: 422 Unprocessable Entity)
+curl -X PATCH 'http://localhost:8001/invoices/1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "amount": -10
+}'
+
+# 13. PATCH /invoices/999 - Patch missing invoice (Expected: 404 Not Found)
+curl -X PATCH 'http://localhost:8001/invoices/999' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "amount": 5000
+}'
