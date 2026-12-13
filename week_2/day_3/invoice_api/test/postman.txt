@@ -1,0 +1,55 @@
+# Invoice Approval API - Postman cURL Test Commands
+#
+# Usage in Postman:
+#   1. Start the FastAPI server from week_2/day_3/invoice_api:
+#        uvicorn main:app --port 8001 --reload
+#   2. Copy any single `curl ...` block below.
+#   3. In Postman, click Import -> paste the cURL command -> click Send.
+
+# 1. GET /invoices - Returns all 10 rows with expected approvals (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/invoices'
+
+# 2. GET /invoices/3 - Returns MANAGER_REVIEW (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/invoices/3'
+
+# 3. GET /invoices/999 - Missing invoice (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8001/invoices/999'
+
+# 4. POST /invoices - Create valid invoice id=11 (Expected: 200 OK)
+curl -X POST 'http://localhost:8001/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 11,
+  "vendor": "Test Co",
+  "amount": 30000
+}'
+
+# 4b. GET /invoices/11 - Verify new invoice shows MANAGER_REVIEW (Expected: 200 OK)
+curl -X GET 'http://localhost:8001/invoices/11'
+
+# 5. POST /invoices - Non-numeric amount "abc" (Expected: 422 Unprocessable Entity)
+curl -X POST 'http://localhost:8001/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 12,
+  "vendor": "Bad Co",
+  "amount": "abc"
+}'
+
+# 6. POST /invoices - Negative amount -5 (Expected: 422 "greater than 0")
+curl -X POST 'http://localhost:8001/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 13,
+  "vendor": "Neg Co",
+  "amount": -5
+}'
+
+# 7. DELETE /invoices/11 - Remove invoice id=11 (Expected: 200 OK)
+curl -X DELETE 'http://localhost:8001/invoices/11'
+
+# 7b. GET /invoices/11 - Verify deleted invoice is gone (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8001/invoices/11'
+
+# 8. DELETE /invoices/999 - Delete missing invoice (Expected: 404 Not Found)
+curl -X DELETE 'http://localhost:8001/invoices/999'
