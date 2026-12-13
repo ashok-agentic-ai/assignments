@@ -1,0 +1,155 @@
+# Week 2 Day 4 - Invoice Approval API (PostgreSQL) Postman cURL Commands
+#
+# Usage in Postman:
+#   1. Start the FastAPI server from week_2/day_4/classroom:
+#        uvicorn main:app --port 8001 --reload
+#   2. Copy any single `curl ...` block below.
+#   3. In Postman, click Import -> paste the cURL command -> click Send.
+
+# ---------------------------------------------------------------------------
+# CREATE (POST /invoices) - Sample data from data/invoices.json
+# ---------------------------------------------------------------------------
+
+# 01. POST /invoices - Create INV-1 (Acme Supplies, 5000 -> approval=STANDARD) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-1",
+  "vendor": "Acme Supplies",
+  "amount": 5000.00,
+  "status": "PENDING"
+}'
+
+# 02. POST /invoices - Create INV-2 (Globex Traders, 24999.99 -> approval=STANDARD) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-2",
+  "vendor": "Globex Traders",
+  "amount": 24999.99,
+  "status": "PENDING"
+}'
+
+# 03. POST /invoices - Create INV-3 (Initech Services, 25000 -> approval=MANAGER_REVIEW) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-3",
+  "vendor": "Initech Services",
+  "amount": 25000.00,
+  "status": "PENDING"
+}'
+
+# 04. POST /invoices - Create INV-5 (Stark Fabrication, 100000 -> approval=MANAGER_REVIEW) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-5",
+  "vendor": "Stark Fabrication",
+  "amount": 100000.00,
+  "status": "PENDING"
+}'
+
+# 05. POST /invoices - Create INV-6 (Wayne Industrial, 100001 -> approval=FINANCE_REVIEW) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-6",
+  "vendor": "Wayne Industrial",
+  "amount": 100001.00,
+  "status": "PENDING"
+}'
+
+# 06. POST /invoices - Create INV-8 (Hooli Cloud, 142500 -> approval=FINANCE_REVIEW) (Expected: 200 OK)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-8",
+  "vendor": "Hooli Cloud",
+  "amount": 142500.00,
+  "status": "PENDING"
+}'
+
+# 07. POST /invoices - Duplicate invoice_id INV-1 (Expected: 400 Bad Request)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-1",
+  "vendor": "Acme Supplies",
+  "amount": 5000.00,
+  "status": "PENDING"
+}'
+
+# 08. POST /invoices - Null vendor INV-7 (Expected: 422 Unprocessable Entity - vendor NOT NULL)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-7",
+  "vendor": null,
+  "amount": 18000.00,
+  "status": "PENDING"
+}'
+
+# 09. POST /invoices - Negative amount (Expected: 422 Unprocessable Entity)
+curl -X POST 'http://localhost:8000/invoices' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-11",
+  "vendor": "Neg Co",
+  "amount": -5.00,
+  "status": "PENDING"
+}'
+
+# ---------------------------------------------------------------------------
+# READ (GET /invoices & GET /invoices/{invoice_id})
+# ---------------------------------------------------------------------------
+
+# 10. GET /invoices - List all invoices from PostgreSQL (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/invoices'
+
+# 11. GET /invoices/INV-3 - Fetch single invoice (Expected: 200 OK, approval=MANAGER_REVIEW)
+curl -X GET 'http://localhost:8000/invoices/INV-3'
+
+# 12. GET /invoices/INV-999 - Missing invoice (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8000/invoices/INV-999'
+
+# ---------------------------------------------------------------------------
+# UPDATE (PUT & PATCH /invoices/{invoice_id})
+# ---------------------------------------------------------------------------
+
+# 13. PUT /invoices/INV-1 - Full replacement (amount 142500 -> approval=FINANCE_REVIEW) (Expected: 200 OK)
+curl -X PUT 'http://localhost:8000/invoices/INV-1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "invoice_id": "INV-1",
+  "vendor": "Acme Supplies Updated",
+  "amount": 142500.00,
+  "status": "PAID"
+}'
+
+# 14. PATCH /invoices/INV-1 - Partial update amount only (60000 -> approval=MANAGER_REVIEW) (Expected: 200 OK)
+curl -X PATCH 'http://localhost:8000/invoices/INV-1' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "amount": 60000.00
+}'
+
+# 15. PATCH /invoices/INV-999 - Missing invoice (Expected: 404 Not Found)
+curl -X PATCH 'http://localhost:8000/invoices/INV-999' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "amount": 30000.00
+}'
+
+# ---------------------------------------------------------------------------
+# DELETE (DELETE /invoices/{invoice_id})
+# ---------------------------------------------------------------------------
+
+# 16. DELETE /invoices/INV-1 - Delete existing invoice (Expected: 200 OK)
+curl -X DELETE 'http://localhost:8000/invoices/INV-1'
+
+# 17. GET /invoices/INV-1 - Confirm deleted invoice is gone (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8000/invoices/INV-1'
+
+# 18. DELETE /invoices/INV-999 - Delete missing invoice (Expected: 404 Not Found)
+curl -X DELETE 'http://localhost:8000/invoices/INV-999'
