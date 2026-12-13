@@ -1,7 +1,7 @@
 from typing import Any
 
 from models import Invoice
-from repository import load_invoices
+import repository
 
 
 def determine_approval(invoice: Invoice | dict[str, Any]) -> str:
@@ -22,14 +22,40 @@ def determine_approval(invoice: Invoice | dict[str, Any]) -> str:
     return "STANDARD"
 
 
-def find_invoice(
-    invoices: list[dict[str, Any]] | None,
-    invoice_id: int,
-) -> dict[str, Any] | None:
-    """Return the invoice matching invoice_id from invoices (loading via repository if None), or None."""
-    records = load_invoices() if invoices is None else invoices
-    for invoice in records:
-        current_id = invoice.id if isinstance(invoice, Invoice) else invoice.get("id")
-        if current_id == invoice_id:
-            return invoice
-    return None
+def get_all_invoices() -> list[dict[str, Any]]:
+    """Return all invoices enriched with their approval decision."""
+    return [
+        {**invoice, "approval": determine_approval(invoice)}
+        for invoice in repository.load_invoices()
+    ]
+
+
+def get_invoice_by_id(invoice_id: int) -> dict[str, Any] | None:
+    """Return one invoice enriched with its approval decision, or None if missing."""
+    invoice = repository.read_invoice(invoice_id)
+    if invoice is None:
+        return None
+    return {**invoice, "approval": determine_approval(invoice)}
+
+
+def add_invoice(invoice: Invoice) -> dict[str, Any]:
+    """Validate uniqueness, persist a new invoice, and return it with its approval."""
+    if repository.read_invoice(invoice.id) is not None:
+        raise ValueError(f"Invoice with id={invoice.id} already exists.")
+
+    saved = repository.create_invoice(invoice.model_dump())
+    return {**saved, "approval": determine_approval(saved)}
+
+
+def modify_invoice(invoice_id: int, invoice: Invoice) -> dict[str, Any] | None:
+    """Update an existing invoice (preserving invoice_id) and return it with approval."""
+    payload = {**invoice.model_dump(), "id": invoice_id}
+    updated = repository.update_invoice(invoice_id, payload)
+    if updated is None:
+        return None
+    return {**updated, "approval": determine_approval(updated)}
+
+
+def remove_invoice(invoice_id: int) -> dict[str, Any] | None:
+    """Delete an invoice by id and return the deleted record, or None if missing."""
+    return repository.delete_invoice(invoice_id)
