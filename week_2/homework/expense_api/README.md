@@ -21,6 +21,10 @@ Copy-Item week_2\homework\expense_api\.env.example week_2\homework\expense_api\.
    \c expensedb
    \i week_2/homework/expense_api/data/schema.sql
    ```
+   > GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fde_user;
+   > ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fde_user;
+   > ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO fde_user;
+   
 2. Transform `data/expenses.csv` → `data/expenses.json`:
    ```powershell
    cd week_2\homework\expense_api

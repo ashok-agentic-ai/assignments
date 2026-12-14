@@ -25,7 +25,7 @@ class Expense(BaseModel):
 
 
 class ExpenseUpdate(BaseModel):
-    """Request schema for bonus PUT /expenses/{id} updates."""
+    """Request schema for PUT /expenses/{id} updates."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
