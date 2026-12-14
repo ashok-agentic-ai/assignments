@@ -11,12 +11,12 @@ A company receives expense claims as a CSV file. You will turn that
 file into a clean, checked, PostgreSQL-backed API with the same
 layers we used all week (the restaurant):
 
-  expenses.csv --> load_csv.py --> data/expenses.json --> seed_db.py
-                                                              |
-  Customer --> main.py (waiter) --> service.py (chef)         v
-                    |                                     PostgreSQL
-                    +-----> repository.py (storekeeper) --> (store room)
-                    +-----> models.py (the order form)
+  expenses.csv --> load_csv.py --> data/expenses.json -------------------> seed_db.py
+                                                                              |
+  Customer --> main.py (waiter) --> service.py (chef)                         |
+                                      |                                       V
+                      +-----> repository.py (storekeeper) --> (store room) PostgreSQL
+                      +-----> models.py (the order form)
 
 One part of every day this week is in here:
   Day 1  functions, dicts, lists, loops, if/elif
