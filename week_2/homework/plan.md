@@ -155,8 +155,8 @@ answers are in the table at the end of Part G.
 Write main.py. It must have no open(), no import json and no SQL.
 It only takes requests, asks the storekeeper and the chef, and replies.
 
-    | Action | URL path       | Description
-    | ------ | -----------    | --------------|
+    | Action | URL path       | Description    |
+    | ------ | -----------    | -------------- |
     | GET    | /expenses      | every expense with its "approval" added |
     | GET    | /expenses/{id} |  1. one expense with "approval" 
     |        |                |  2. 404 if it does not exist |
