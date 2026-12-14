@@ -42,6 +42,10 @@ week_2/homework/expense_api/
 
 ---
 
+> Click here for [Screenshots](postman/screenshots.md) of Verified outputs
+
+---
+
 ## Setup
 
 ```powershell
