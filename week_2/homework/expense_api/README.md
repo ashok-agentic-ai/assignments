@@ -42,10 +42,6 @@ week_2/homework/expense_api/
 
 ---
 
-> Click here for [Screenshots](postman/screenshots.md) of Verified outputs
-
----
-
 ## Setup
 
 ```powershell
@@ -106,3 +102,39 @@ pytest -v week_2/homework/expense_api/tests/
 | `PUT` | `/expenses/{id}` | *(Bonus)* Replace editable fields | `200 OK`, `404`, `422` |
 | `DELETE` | `/expenses/{id}` | Delete expense (`{"deleted": id}`) | `200 OK`, `404` |
 | `GET` | `/summary` | Total claims, total amount, counts by approval, sums by category | `200 OK` |
+
+---
+
+## TEST CHECKLIST 
+>
+> [Screenshots](postman/screenshots.md) for below check list verification
+>
+    - [x] load_csv.py prints: Loaded 13, skipped 3 (ids 9, 10, 5)
+    - [x] SELECT COUNT(*) FROM expenses;  gives 13
+    - [x] GET /expenses gives 13 rows and the approvals match the table
+    - [x] GET /expenses/8 gives MANAGER_REVIEW (exactly 50000)
+    - [x] GET /expenses/7 gives INVALID
+    - [x] GET /expenses/999 gives 404
+    - [x] POST {"id": 20, "employee": "Test User", "category": "TRAVEL",
+                "amount": 60000} returns FINANCE_REVIEW
+    - [x] POST the same body again gives 400
+    - [x] POST {"id": 21, "employee": "Bad", "category": "MEALS",
+                "amount": "abc"} gives 422 with a clear message
+    - [x] POST {"id": 22, "employee": "Neg", "category": "MEALS",
+                "amount": -5} gives 422 ("greater than 0")
+    - [x] GET /summary now shows total_claims 14
+    - [x] DELETE /expenses/20 gives 200, a second DELETE gives 404
+    - [x] Stop and restart uvicorn: your data is still in PostgreSQL
+    - [x] In psql, try to INSERT an expense with amount -1. The database
+        refuses it (CHECK constraint)
+    - [x] main.py has no open(), no json import, no SQL
+    - [x] repository.py has no business rules
+    - [x] .env is NOT in your submission
+
+---
+
+>
+> Click here for [ANSWERS.md](ANSWERS.md) file with the explanation of design decisions.
+>
+
+---
