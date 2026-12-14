@@ -155,16 +155,16 @@ answers are in the table at the end of Part G.
 Write main.py. It must have no open(), no import json and no SQL.
 It only takes requests, asks the storekeeper and the chef, and replies.
 
-    | Action | URL path       | Description    |
-    | ------ | -----------    | -------------- |
-    | GET    | /expenses      | every expense with its "approval" added |
-    | GET    | /expenses/{id} |  1. one expense with "approval" 
-    |        |                |  2. 404 if it does not exist |
-    | POST   |  /expenses     |   body is an Expense (with its own id) saves it, returns it with "approval" |
-    |        |                | 400 if the id already exists |
-    |        |                | 422 automatically for a bad body |
-    | DELETE | /expenses/{id} | 200 {"deleted": id}, or 404 if missing |
-    | GET    | /summary       | the result of service.summarize(...) |
+| Action | URL path       | Description    |
+| ------ | -----------    | -------------- |
+| GET    | /expenses      | every expense with its "approval" added |
+| GET    | /expenses/{id} |  1. one expense with "approval" 
+|        |                |  2. 404 if it does not exist |
+| POST   |  /expenses     |   body is an Expense (with its own id) saves it, returns it with "approval" |
+|        |                | 400 if the id already exists |
+|        |                | 422 automatically for a bad body |
+| DELETE | /expenses/{id} | 200 {"deleted": id}, or 404 if missing |
+| GET    | /summary       | the result of service.summarize(...) |
 
 Run it:  
 > uvicorn main:app --reload     
