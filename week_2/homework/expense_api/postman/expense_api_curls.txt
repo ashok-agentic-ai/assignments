@@ -1,0 +1,84 @@
+# Week 2 Homework - Expense Claims API (Postman cURL Commands)
+#
+# Usage in Postman:
+#   1. Start the server from week_2/homework/expense_api/:
+#        uvicorn main:app --reload
+#   2. Copy any `curl ...` block below.
+#   3. In Postman, click Import -> paste -> Send.
+
+# 01. GET /expenses - List all 13 seeded expenses with approvals (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/expenses'
+
+# 02. GET /expenses/8 - Boundary 50000 -> MANAGER_REVIEW (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/expenses/8'
+
+# 03. GET /expenses/7 - Missing employee -> INVALID (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/expenses/7'
+
+# 04. GET /expenses/999 - Missing expense (Expected: 404 Not Found)
+curl -X GET 'http://localhost:8000/expenses/999'
+
+# 05. GET /summary - Initial summary (Expected: 200 OK, total_claims=13, total_amount=240550.48)
+curl -X GET 'http://localhost:8000/summary'
+
+# 06. POST /expenses - Create id=20 (Expected: 200 OK, approval=FINANCE_REVIEW)
+curl -X POST 'http://localhost:8000/expenses' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 20,
+  "employee": "Test User",
+  "category": "TRAVEL",
+  "amount": 60000
+}'
+
+# 07. POST /expenses - Duplicate id=20 (Expected: 400 Bad Request)
+curl -X POST 'http://localhost:8000/expenses' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 20,
+  "employee": "Test User",
+  "category": "TRAVEL",
+  "amount": 60000
+}'
+
+# 08. POST /expenses - Bad amount "abc" (Expected: 422 Unprocessable Entity)
+curl -X POST 'http://localhost:8000/expenses' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 21,
+  "employee": "Bad",
+  "category": "MEALS",
+  "amount": "abc"
+}'
+
+# 09. POST /expenses - Negative amount -5 (Expected: 422 "greater than 0")
+curl -X POST 'http://localhost:8000/expenses' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "id": 22,
+  "employee": "Neg",
+  "category": "MEALS",
+  "amount": -5
+}'
+
+# 10. GET /summary - Verify total_claims is now 14 (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/summary'
+
+# 11. GET /expenses?approval=MANAGER_REVIEW - Bonus filter (Expected: 200 OK)
+curl -X GET 'http://localhost:8000/expenses?approval=MANAGER_REVIEW'
+
+# 12. PUT /expenses/20 - Bonus update to EQUIPMENT 5000 -> MANAGER_REVIEW (Expected: 200 OK)
+curl -X PUT 'http://localhost:8000/expenses/20' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "employee": "Test User",
+  "category": "EQUIPMENT",
+  "amount": 5000,
+  "status": "PENDING"
+}'
+
+# 13. DELETE /expenses/20 - Delete id=20 (Expected: 200 OK, {"deleted": 20})
+curl -X DELETE 'http://localhost:8000/expenses/20'
+
+# 14. DELETE /expenses/20 - Second delete (Expected: 404 Not Found)
+curl -X DELETE 'http://localhost:8000/expenses/20'

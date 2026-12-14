@@ -1,0 +1,371 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-9e8f-47a6-b5c4-3d2e1f0a0001",
+    "name": "Week 2 Homework - Expense Claims API",
+    "description": "End-to-end Postman API test suite for Expense Claims API (FastAPI + PostgreSQL). Covers all checklist scenarios plus bonus approval filter and PUT.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. GET /expenses - List All 13 Expenses (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Returns 13 rows', () => pm.expect(pm.response.json().length).to.eql(13));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. GET /expenses/8 - Boundary 50000 -> MANAGER_REVIEW (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses/8",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "8"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Approval is MANAGER_REVIEW', () => pm.expect(pm.response.json().approval).to.eql('MANAGER_REVIEW'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. GET /expenses/7 - Missing Employee -> INVALID (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses/7",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "7"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Approval is INVALID', () => pm.expect(pm.response.json().approval).to.eql('INVALID'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. GET /expenses/999 - Not Found (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses/999",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "999"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Missing expense returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. GET /summary - Initial Summary (13 claims, 240550.48)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/summary",
+          "host": ["{{base_url}}"],
+          "path": ["summary"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Initial summary matches expected totals', () => {",
+              "    pm.expect(data.total_claims).to.eql(13);",
+              "    pm.expect(data.total_amount).to.eql(240550.48);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. POST /expenses - Create id=20 (60000 -> FINANCE_REVIEW) (200)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 20,\n  \"employee\": \"Test User\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 60000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Approval is FINANCE_REVIEW', () => pm.expect(pm.response.json().approval).to.eql('FINANCE_REVIEW'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. POST /expenses - Duplicate id=20 (400)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 20,\n  \"employee\": \"Test User\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 60000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate id returns 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. POST /expenses - Bad Amount 'abc' (422)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 21,\n  \"employee\": \"Bad\",\n  \"category\": \"MEALS\",\n  \"amount\": \"abc\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Non-numeric amount returns 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. POST /expenses - Negative Amount -5 (422)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 22,\n  \"employee\": \"Neg\",\n  \"category\": \"MEALS\",\n  \"amount\": -5\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Negative amount returns 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. GET /summary - Verify total_claims is 14 (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/summary",
+          "host": ["{{base_url}}"],
+          "path": ["summary"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('total_claims is now 14', () => pm.expect(pm.response.json().total_claims).to.eql(14));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. GET /expenses?approval=MANAGER_REVIEW - Bonus Filter (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses?approval=MANAGER_REVIEW",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"],
+          "query": [{"key": "approval", "value": "MANAGER_REVIEW"}]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('All filtered rows have MANAGER_REVIEW', () => {",
+              "    rows.forEach(r => pm.expect(r.approval).to.eql('MANAGER_REVIEW'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. PUT /expenses/20 - Bonus Full Update (200)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employee\": \"Test User\",\n  \"category\": \"EQUIPMENT\",\n  \"amount\": 5000,\n  \"status\": \"PENDING\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses/20",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "20"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('EQUIPMENT 5000 -> MANAGER_REVIEW', () => pm.expect(pm.response.json().approval).to.eql('MANAGER_REVIEW'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. DELETE /expenses/20 - Delete id=20 (200)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses/20",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "20"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Delete returns 200 with deleted id', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().deleted).to.eql(20);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. DELETE /expenses/20 - Second Delete Returns 404",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/expenses/20",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "20"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Second delete returns 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
