@@ -1,23 +1,3 @@
-##### Proposed Folder structure
-```text
-
-  expense_api/
-    data/expenses.csv
-    data/expenses.json      (created by load_csv.py)
-    data/schema.sql
-    load_csv.py             Part A
-    models.py               Part B
-    service.py              Part C
-    database.py             Part D
-    seed_db.py              Part D
-    repository.py           Part D
-    main.py                 Part E
-    .env.example            never submit your real .env
-    .gitignore              must list .env
-    requirements.txt
-    ANSWERS.md              Part G
-
-```
 
 ## Project Structure
 
