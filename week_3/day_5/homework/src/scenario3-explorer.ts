@@ -62,8 +62,8 @@ export async function getPostById(postId: number): Promise<Post> {
   return fetchJsonWithTimeout<Post>(`${BASE_URL}/posts/${postId}`);
 }
 
+// Fetch each user's posts in parallel using /posts?userId={user_id}
 async function fetchPostsForAllUsers(users: User[]): Promise<Post[]> {
-  // Fetch each user's posts in parallel using /posts?userId={user_id}
   const postsPerUser = await Promise.all(
     users.map((user) => getPostsByUser(user.id))
   );

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Invoice Management Portal - Create and view vendor invoices" />
+  <title>Invoice Management</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f4f6f8;
+      color: #222;
+    }
+
+    header {
+      background-color: #1f3c88;
+      color: #ffffff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    section {
+      background-color: #ffffff;
+      border: 1px solid #dce1e7;
+      border-radius: 6px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    section h2 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #1f3c88;
+      border-bottom: 1px solid #e6eaf0;
+      padding-bottom: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="number"],
+    .form-group select {
+      padding: 8px 10px;
+      border: 1px solid #bfc7d1;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .inline-options {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding-top: 6px;
+      font-size: 14px;
+    }
+
+    .inline-options label {
+      font-weight: normal;
+      margin-bottom: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-actions {
+      margin-top: 18px;
+      overflow: auto;
+    }
+
+    .form-actions button {
+      float: right;
+      margin-left: 10px;
+    }
+
+    button {
+      background: linear-gradient(to right, #86a4ef, #02216f);
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 18px;
+      font-size: 14px;
+      cursor: pointer;
+      float: right;
+    }
+
+    button:hover {
+      background-color: #162d66;
+    }
+
+    button.secondary {
+      background-color: #6c757d;
+    }
+
+    button.secondary:hover {
+      background-color: #545b62;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    thead {
+      background-color: #1f3c88;
+      color: #ffffff;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid #dce1e7;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #bad9f8;
+    }
+
+    /* tbody tr:hover {
+      background-color: #eef3fb;
+    } */
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Invoice Management Portal</h1>
+  </header>
+
+  <div class="container">
+    <!-- Section 1: Create Invoice Form -->
+    <section id="create-invoice-section">
+      <h2>Create New Invoice</h2>
+      <form id="invoice-form" action="#" method="post">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="invoice_id">Invoice ID</label>
+            <input
+              type="text"
+              id="invoice_id"
+              name="invoice_id"
+              placeholder="e.g., INV-107"
+              minlength="1"
+              maxlength="20"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="vendor">Vendor</label>
+            <select id="vendor" name="vendor" required>
+              <option value="">-- Select Vendor --</option>
+              <option value="Acme Supplies">Acme Supplies</option>
+              <option value="Globex Traders">Globex Traders</option>
+              <option value="Initech Services">Initech Services</option>
+              <option value="Stark Fabrication">Stark Fabrication</option>
+              <option value="Wayne Industrial">Wayne Industrial</option>
+              <option value="Hooli Cloud">Hooli Cloud</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Amount</label>
+            <input
+              type="number"
+              id="amount"
+              name="amount"
+              placeholder="e.g., 25000.00"
+              min="0.01"
+              max="9999999999.99"
+              step="0.01"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" name="status" required>
+              <option value="PENDING" selected>PENDING</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="PAID">PAID</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button id="form-submit-button" type="submit">Create Invoice</button>
+          <!-- <button type="reset" class="secondary">Reset</button> -->
+        </div>
+      </form>
+    </section>
+
+    <!-- Section 2: Invoices Table (Loaded dynamically from GET /invoices) -->
+    <section id="invoices-list-section">
+      <h2>Invoices List</h2>
+      <p id="invoices-status">No Invoice Found</p>
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice ID</th>
+              <th>Vendor</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Approval</th>
+            </tr>
+          </thead>
+          <tbody id="invoices-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/invoices";
+
+    async function loadInvoices() {
+      const tbody = document.getElementById("invoices-tbody");
+      const statusEl = document.getElementById("invoices-status");
+
+      tbody.innerHTML = "";
+      statusEl.textContent = "Loading invoices...";
+
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+
+        const invoices = await response.json();
+
+        if (!Array.isArray(invoices) || invoices.length === 0) {
+          if (statusEl) statusEl.textContent = "No invoices found.";
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = `Showing ${invoices.length} invoice(s).`;
+
+        invoices.sort((a, b) => Number(b.id) - Number(a.id));
+
+        for (const invoice of invoices) {
+          const row = document.createElement("tr");
+
+          const values = [
+            invoice.id ?? "",
+            invoice.vendor ?? "(none)",
+            invoice.amount !== undefined && invoice.amount !== null
+              ? Number(invoice.amount).toFixed(2)
+              : "",
+            invoice.status ?? "",
+            invoice.approval ?? "",
+          ];
+
+          for (const val of values) {
+            const cell = document.createElement("td");
+            cell.textContent = String(val);
+            row.appendChild(cell);
+          }
+
+          tbody.appendChild(row);
+        }
+      } catch (error) {
+        if (statusEl) {
+          statusEl.textContent = `Failed to load invoices: ${error.message}`;
+        }
+        console.error("Failed to load invoices:", error);
+      }
+    }
+
+    async function handleCreateInvoice(event) {
+      event.preventDefault();
+
+      const payload = {
+        id: Number(document.getElementById("invoice_id").value),
+        vendor: document.getElementById("vendor").value,
+        amount: Number(document.getElementById("amount").value),
+        status: document.getElementById("status").value || "PENDING",
+      };
+
+      try {
+        const response = await fetch("http://localhost:8000/invoices", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          const detail = data?.detail ? JSON.stringify(data.detail) : response.statusText;
+          throw new Error(`HTTP ${response.status}: ${detail}`);
+        }
+
+        document.getElementById("invoice-form").reset();
+        await loadInvoices();
+      } catch (error) {
+        console.error("Failed to create invoice:", error);
+        alert(`Failed to create invoice: ${error.message}`);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadInvoices();
+      const submitBtn = document.getElementById("form-submit-button");
+      submitBtn.addEventListener("click", handleCreateInvoice);
+    });
+  </script>
+</body>
+</html>

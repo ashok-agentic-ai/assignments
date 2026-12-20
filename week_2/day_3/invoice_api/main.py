@@ -1,6 +1,7 @@
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 
 from models import Invoice, InvoicePatch
 from service import (
@@ -13,7 +14,12 @@ from service import (
 )
 
 app = FastAPI(title="Invoice Approval API")
-
+app.add_middleware(
+CORSMiddleware,
+allow_origins=["*"],
+allow_methods=["*"],
+allow_headers=["*"],
+)
 
 @app.get("/invoices", status_code=status.HTTP_200_OK)
 def get_invoices() -> list[dict[str, Any]]:
