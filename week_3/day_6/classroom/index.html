@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Invoice Management Portal - Create and view vendor invoices" />
+  <meta name="description" content="Invoice Management Portal - Create, edit, and delete vendor invoices" />
   <title>Invoice Management</title>
   <style>
     * {
@@ -55,6 +55,35 @@
       padding-bottom: 8px;
     }
 
+    .form-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .form-banner.info {
+      display: block;
+      background-color: #e8f1fd;
+      color: #164080;
+      border: 1px solid #b8d3fa;
+    }
+
+    .form-banner.success {
+      display: block;
+      background-color: #e6f6ec;
+      color: #145c2e;
+      border: 1px solid #a8dfc0;
+    }
+
+    .form-banner.error {
+      display: block;
+      background-color: #fdecea;
+      color: #8a1c14;
+      border: 1px solid #f5c2bd;
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -81,20 +110,23 @@
       font-size: 14px;
     }
 
-    .inline-options {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      padding-top: 6px;
-      font-size: 14px;
+    .form-group input:disabled {
+      background-color: #e9ecef;
+      color: #555;
+      cursor: not-allowed;
     }
 
-    .inline-options label {
-      font-weight: normal;
-      margin-bottom: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .form-group input.input-invalid,
+    .form-group select.input-invalid {
+      border-color: #c62828;
+      background-color: #fff8f8;
+    }
+
+    .field-error {
+      color: #c62828;
+      font-size: 12px;
+      min-height: 16px;
+      margin-top: 4px;
     }
 
     .form-actions {
@@ -115,19 +147,27 @@
       padding: 10px 18px;
       font-size: 14px;
       cursor: pointer;
-      float: right;
     }
 
-    button:hover {
-      background-color: #162d66;
+    button:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     button.secondary {
-      background-color: #6c757d;
+      background: #6c757d;
     }
 
-    button.secondary:hover {
-      background-color: #545b62;
+    button.danger {
+      background: #c62828;
+    }
+
+    .hidden {
+      display: none;
     }
 
     table {
@@ -153,9 +193,21 @@
       background-color: #bad9f8;
     }
 
-    /* tbody tr:hover {
-      background-color: #eef3fb;
-    } */
+    tbody tr.selected-row {
+      background-color: #fff3cd;
+      font-weight: bold;
+    }
+
+    a.invoice-link {
+      color: #0b3d91;
+      font-weight: bold;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    a.invoice-link:hover {
+      color: #02216f;
+    }
   </style>
 </head>
 <body>
@@ -164,10 +216,12 @@
   </header>
 
   <div class="container">
-    <!-- Section 1: Create Invoice Form -->
+    <!-- Section 1: Create / Edit Invoice Form -->
     <section id="create-invoice-section">
-      <h2>Create New Invoice</h2>
-      <form id="invoice-form" action="#" method="post">
+      <h2 id="form-heading">Create New Invoice</h2>
+      <div id="form-banner" class="form-banner" role="status" aria-live="polite"></div>
+
+      <form id="invoice-form" novalidate>
         <div class="form-grid">
           <div class="form-group">
             <label for="invoice_id">Invoice ID</label>
@@ -175,11 +229,12 @@
               type="text"
               id="invoice_id"
               name="invoice_id"
-              placeholder="e.g., INV-107"
+              placeholder="e.g., 11"
               minlength="1"
               maxlength="20"
               required
             />
+            <span id="error-invoice_id" class="field-error"></span>
           </div>
 
           <div class="form-group">
@@ -189,10 +244,14 @@
               <option value="Acme Supplies">Acme Supplies</option>
               <option value="Globex Traders">Globex Traders</option>
               <option value="Initech Services">Initech Services</option>
+              <option value="Umbrella Logistics">Umbrella Logistics</option>
               <option value="Stark Fabrication">Stark Fabrication</option>
               <option value="Wayne Industrial">Wayne Industrial</option>
               <option value="Hooli Cloud">Hooli Cloud</option>
+              <option value="Pied Piper Labs">Pied Piper Labs</option>
+              <option value="Soylent Foods">Soylent Foods</option>
             </select>
+            <span id="error-vendor" class="field-error"></span>
           </div>
 
           <div class="form-group">
@@ -207,6 +266,7 @@
               step="0.01"
               required
             />
+            <span id="error-amount" class="field-error"></span>
           </div>
 
           <div class="form-group">
@@ -217,12 +277,15 @@
               <option value="PAID">PAID</option>
               <option value="REJECTED">REJECTED</option>
             </select>
+            <span id="error-status" class="field-error"></span>
           </div>
         </div>
 
         <div class="form-actions">
           <button id="form-submit-button" type="submit">Create Invoice</button>
-          <!-- <button type="reset" class="secondary">Reset</button> -->
+          <button id="save-button" type="button" class="hidden" disabled>Save</button>
+          <button id="delete-button" type="button" class="danger hidden">Delete</button>
+          <button id="cancel-button" type="button" class="secondary hidden">Cancel</button>
         </div>
       </form>
     </section>
@@ -230,7 +293,7 @@
     <!-- Section 2: Invoices Table (Loaded dynamically from GET /invoices) -->
     <section id="invoices-list-section">
       <h2>Invoices List</h2>
-      <p id="invoices-status">No Invoice Found</p>
+      <p id="invoices-status">Loading invoices...</p>
       <div>
         <table>
           <thead>
@@ -249,37 +312,277 @@
   </div>
 
   <script>
-    const API_URL = "http://127.0.0.1:8000/invoices";
+    const API_BASE_URL = "http://127.0.0.1:8000/invoices";
+
+    // Application state for Create vs. Edit mode
+    let editingInvoiceId = null;
+    let originalSnapshot = null;
+
+    // DOM references
+    const form = document.getElementById("invoice-form");
+    const formHeading = document.getElementById("form-heading");
+    const formBanner = document.getElementById("form-banner");
+    const idInput = document.getElementById("invoice_id");
+    const vendorInput = document.getElementById("vendor");
+    const amountInput = document.getElementById("amount");
+    const statusInput = document.getElementById("status");
+
+    const createBtn = document.getElementById("form-submit-button");
+    const saveBtn = document.getElementById("save-button");
+    const deleteBtn = document.getElementById("delete-button");
+    const cancelBtn = document.getElementById("cancel-button");
+
+    const tbody = document.getElementById("invoices-tbody");
+    const listStatusEl = document.getElementById("invoices-status");
+
+    function showBanner(message, type) {
+      formBanner.textContent = message;
+      formBanner.className = `form-banner ${type}`;
+    }
+
+    function clearBanner() {
+      formBanner.textContent = "";
+      formBanner.className = "form-banner";
+    }
+
+    function setFieldError(fieldId, message) {
+      const input = document.getElementById(fieldId);
+      const errorEl = document.getElementById(`error-${fieldId}`);
+      if (message) {
+        input.classList.add("input-invalid");
+        errorEl.textContent = message;
+      } else {
+        input.classList.remove("input-invalid");
+        errorEl.textContent = "";
+      }
+    }
+
+    function clearAllFieldErrors() {
+      ["invoice_id", "vendor", "amount", "status"].forEach((id) =>
+        setFieldError(id, "")
+      );
+    }
+
+    function getCurrentFormValues() {
+      return {
+        idRaw: idInput.value.trim(),
+        vendor: vendorInput.value.trim(),
+        amountRaw: amountInput.value.trim(),
+        status: statusInput.value.trim(),
+      };
+    }
+
+    function validateForm() {
+      const { idRaw, vendor, amountRaw, status } = getCurrentFormValues();
+      let isValid = true;
+
+      // Invoice ID: required positive integer in Create mode
+      if (editingInvoiceId === null) {
+        if (!idRaw) {
+          setFieldError("invoice_id", "Invoice ID is required.");
+          isValid = false;
+        } else if (!/^[1-9]\d*$/.test(idRaw)) {
+          setFieldError("invoice_id", "Invoice ID must be a positive whole number.");
+          isValid = false;
+        } else {
+          setFieldError("invoice_id", "");
+        }
+      } else {
+        setFieldError("invoice_id", "");
+      }
+
+      // Vendor: required in Create mode; in Edit mode required unless original was empty/null
+      const originalHadVendor =
+        originalSnapshot !== null && originalSnapshot.vendor !== "";
+      if ((editingInvoiceId === null || originalHadVendor) && !vendor) {
+        setFieldError("vendor", "Please select a vendor.");
+        isValid = false;
+      } else {
+        setFieldError("vendor", "");
+      }
+
+      // Amount: positive number with up to 2 decimal places
+      const numericAmount = Number(amountRaw);
+      if (!amountRaw) {
+        setFieldError("amount", "Amount is required.");
+        isValid = false;
+      } else if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+        setFieldError("amount", "Amount must be greater than 0.");
+        isValid = false;
+      } else if (!/^\d+(\.\d{1,2})?$/.test(amountRaw)) {
+        setFieldError("amount", "Amount can have at most 2 decimal places.");
+        isValid = false;
+      } else {
+        setFieldError("amount", "");
+      }
+
+      // Status: required
+      if (!status) {
+        setFieldError("status", "Please select a status.");
+        isValid = false;
+      } else {
+        setFieldError("status", "");
+      }
+
+      return isValid;
+    }
+
+    function isFormDirty() {
+      if (originalSnapshot === null) {
+        return false;
+      }
+      const { vendor, amountRaw, status } = getCurrentFormValues();
+      const numericAmount = Number(amountRaw);
+
+      return (
+        vendor !== originalSnapshot.vendor ||
+        numericAmount !== originalSnapshot.amount ||
+        status !== originalSnapshot.status
+      );
+    }
+
+    function updateSaveButtonState() {
+      if (editingInvoiceId === null) {
+        return;
+      }
+      const isValid = validateForm();
+      const isDirty = isFormDirty();
+      saveBtn.disabled = !(isValid && isDirty);
+
+      if (!isValid) {
+        showBanner("Please fix the highlighted validation errors before saving.", "error");
+      } else if (!isDirty) {
+        showBanner("Editing Invoice #" + editingInvoiceId + ". Modify a field to enable Save.", "info");
+      } else {
+        clearBanner();
+      }
+    }
+
+    function highlightSelectedRow(invoiceId) {
+      const rows = tbody.querySelectorAll("tr");
+      for (const row of rows) {
+        if (invoiceId !== null && Number(row.dataset.invoiceId) === Number(invoiceId)) {
+          row.classList.add("selected-row");
+        } else {
+          row.classList.remove("selected-row");
+        }
+      }
+    }
+
+    function enterCreateMode(keepBanner = false) {
+      editingInvoiceId = null;
+      originalSnapshot = null;
+
+      form.reset();
+      statusInput.value = "PENDING";
+      idInput.disabled = false;
+      formHeading.textContent = "Create New Invoice";
+
+      createBtn.classList.remove("hidden");
+      saveBtn.classList.add("hidden");
+      saveBtn.disabled = true;
+      deleteBtn.classList.add("hidden");
+      cancelBtn.classList.add("hidden");
+
+      clearAllFieldErrors();
+      if (!keepBanner) {
+        clearBanner();
+      }
+      highlightSelectedRow(null);
+    }
+
+    function enterEditMode(invoice) {
+      editingInvoiceId = Number(invoice.id);
+      const vendorValue = invoice.vendor ?? "";
+      const amountValue = Number(invoice.amount);
+      const statusValue = invoice.status || "PENDING";
+
+      originalSnapshot = {
+        vendor: vendorValue,
+        amount: amountValue,
+        status: statusValue,
+      };
+
+      idInput.value = String(editingInvoiceId);
+      idInput.disabled = true;
+      vendorInput.value = vendorValue;
+      amountInput.value = String(amountValue);
+      statusInput.value = statusValue;
+
+      formHeading.textContent = `Edit Invoice #${editingInvoiceId}`;
+      createBtn.classList.add("hidden");
+      saveBtn.classList.remove("hidden");
+      saveBtn.disabled = true;
+      deleteBtn.classList.remove("hidden");
+      cancelBtn.classList.remove("hidden");
+
+      clearAllFieldErrors();
+      highlightSelectedRow(editingInvoiceId);
+      showBanner(
+        `Loaded Invoice #${editingInvoiceId}. Modify a field to enable Save.`,
+        "info"
+      );
+      form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function extractApiError(response) {
+      const data = await response.json().catch(() => null);
+      if (data && data.detail) {
+        if (Array.isArray(data.detail)) {
+          return data.detail
+            .map((err) => `${(err.loc || []).join(".")}: ${err.msg}`)
+            .join("; ");
+        }
+        return String(data.detail);
+      }
+      return response.statusText || "Request failed";
+    }
 
     async function loadInvoices() {
-      const tbody = document.getElementById("invoices-tbody");
-      const statusEl = document.getElementById("invoices-status");
-
       tbody.innerHTML = "";
-      statusEl.textContent = "Loading invoices...";
+      if (listStatusEl) {
+        listStatusEl.textContent = "Loading invoices...";
+      }
 
       try {
-        const response = await fetch(API_URL);
+        const response = await fetch(API_BASE_URL);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+          throw new Error(`HTTP ${response.status}: ${await extractApiError(response)}`);
         }
 
         const invoices = await response.json();
-
         if (!Array.isArray(invoices) || invoices.length === 0) {
-          if (statusEl) statusEl.textContent = "No invoices found.";
+          if (listStatusEl) {
+            listStatusEl.textContent = "No invoices found.";
+          }
           return;
         }
 
-        if (statusEl) statusEl.textContent = `Showing ${invoices.length} invoice(s).`;
-
         invoices.sort((a, b) => Number(b.id) - Number(a.id));
+
+        if (listStatusEl) {
+          listStatusEl.textContent = `Showing ${invoices.length} invoice(s). Click an Invoice ID to edit or delete.`;
+        }
 
         for (const invoice of invoices) {
           const row = document.createElement("tr");
+          row.dataset.invoiceId = String(invoice.id ?? "");
 
+          // Cell 1: Invoice ID link calling GET /invoices/{invoice_id}
+          const idCell = document.createElement("td");
+          const idLink = document.createElement("a");
+          idLink.href = `${API_BASE_URL}/${encodeURIComponent(invoice.id)}`;
+          idLink.className = "invoice-link";
+          idLink.textContent = String(invoice.id ?? "");
+          idLink.addEventListener("click", (event) => {
+            event.preventDefault();
+            selectInvoiceForEdit(invoice.id);
+          });
+          idCell.appendChild(idLink);
+          row.appendChild(idCell);
+
+          // Remaining cells: Vendor, Amount, Status, Approval
           const values = [
-            invoice.id ?? "",
             invoice.vendor ?? "(none)",
             invoice.amount !== undefined && invoice.amount !== null
               ? Number(invoice.amount).toFixed(2)
@@ -296,51 +599,186 @@
 
           tbody.appendChild(row);
         }
+
+        if (editingInvoiceId !== null) {
+          highlightSelectedRow(editingInvoiceId);
+        }
       } catch (error) {
-        if (statusEl) {
-          statusEl.textContent = `Failed to load invoices: ${error.message}`;
+        if (listStatusEl) {
+          listStatusEl.textContent = `Failed to load invoices: ${error.message}`;
         }
         console.error("Failed to load invoices:", error);
       }
     }
 
+    async function selectInvoiceForEdit(invoiceId) {
+      clearBanner();
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/${encodeURIComponent(invoiceId)}`
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${await extractApiError(response)}`);
+        }
+        const invoice = await response.json();
+        enterEditMode(invoice);
+      } catch (error) {
+        showBanner(`Failed to load Invoice #${invoiceId}: ${error.message}`, "error");
+        console.error("Failed to fetch invoice:", error);
+      }
+    }
+
     async function handleCreateInvoice(event) {
       event.preventDefault();
+      if (editingInvoiceId !== null) {
+        return;
+      }
 
+      if (!validateForm()) {
+        showBanner("Please fix the highlighted validation errors before creating.", "error");
+        return;
+      }
+
+      const { idRaw, vendor, amountRaw, status } = getCurrentFormValues();
       const payload = {
-        id: Number(document.getElementById("invoice_id").value),
-        vendor: document.getElementById("vendor").value,
-        amount: Number(document.getElementById("amount").value),
-        status: document.getElementById("status").value || "PENDING",
+        id: Number(idRaw),
+        vendor: vendor || null,
+        amount: Number(amountRaw),
+        status: status || "PENDING",
       };
 
       try {
-        const response = await fetch("http://localhost:8000/invoices", {
+        const response = await fetch(API_BASE_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
 
-        const data = await response.json().catch(() => null);
         if (!response.ok) {
-          const detail = data?.detail ? JSON.stringify(data.detail) : response.statusText;
-          throw new Error(`HTTP ${response.status}: ${detail}`);
+          throw new Error(`HTTP ${response.status}: ${await extractApiError(response)}`);
         }
 
-        document.getElementById("invoice-form").reset();
+        const created = await response.json();
+        enterCreateMode(true);
+        showBanner(
+          `Invoice #${created.id} created successfully (Approval: ${created.approval}).`,
+          "success"
+        );
         await loadInvoices();
       } catch (error) {
+        showBanner(`Failed to create invoice: ${error.message}`, "error");
         console.error("Failed to create invoice:", error);
-        alert(`Failed to create invoice: ${error.message}`);
+      }
+    }
+
+    async function handleSaveInvoice() {
+      if (editingInvoiceId === null) {
+        return;
+      }
+
+      if (!validateForm()) {
+        saveBtn.disabled = true;
+        showBanner("Cannot save: please fix the validation errors.", "error");
+        return;
+      }
+
+      if (!isFormDirty()) {
+        saveBtn.disabled = true;
+        showBanner("No changes detected. Modify at least one field before saving.", "info");
+        return;
+      }
+
+      const { vendor, amountRaw, status } = getCurrentFormValues();
+      const payload = {
+        id: editingInvoiceId,
+        vendor: vendor || null,
+        amount: Number(amountRaw),
+        status: status || "PENDING",
+      };
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/${encodeURIComponent(editingInvoiceId)}`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${await extractApiError(response)}`);
+        }
+
+        const updated = await response.json();
+        enterCreateMode(true);
+        showBanner(
+          `Invoice #${updated.id} updated successfully (Approval: ${updated.approval}).`,
+          "success"
+        );
+        await loadInvoices();
+      } catch (error) {
+        showBanner(`Failed to update Invoice #${editingInvoiceId}: ${error.message}`, "error");
+        console.error("Failed to update invoice:", error);
+      }
+    }
+
+    async function handleDeleteInvoice() {
+      if (editingInvoiceId === null) {
+        return;
+      }
+
+      const targetId = editingInvoiceId;
+      const confirmed = window.confirm(
+        `Are you sure you want to delete Invoice #${targetId}?`
+      );
+      if (!confirmed) {
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/${encodeURIComponent(targetId)}`,
+          { method: "DELETE" }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${await extractApiError(response)}`);
+        }
+
+        enterCreateMode(true);
+        showBanner(`Invoice #${targetId} deleted successfully.`, "success");
+        await loadInvoices();
+      } catch (error) {
+        showBanner(`Failed to delete Invoice #${targetId}: ${error.message}`, "error");
+        console.error("Failed to delete invoice:", error);
       }
     }
 
     document.addEventListener("DOMContentLoaded", () => {
       loadInvoices();
-      const submitBtn = document.getElementById("form-submit-button");
-      submitBtn.addEventListener("click", handleCreateInvoice);
+
+      form.addEventListener("submit", handleCreateInvoice);
+      saveBtn.addEventListener("click", handleSaveInvoice);
+      deleteBtn.addEventListener("click", handleDeleteInvoice);
+      cancelBtn.addEventListener("click", () => enterCreateMode(false));
+
+      [idInput, vendorInput, amountInput, statusInput].forEach((input) => {
+        input.addEventListener("input", () => {
+          if (editingInvoiceId !== null) {
+            updateSaveButtonState();
+          } else {
+            validateForm();
+          }
+        });
+        input.addEventListener("change", () => {
+          if (editingInvoiceId !== null) {
+            updateSaveButtonState();
+          } else {
+            validateForm();
+          }
+        });
+      });
     });
   </script>
 </body>

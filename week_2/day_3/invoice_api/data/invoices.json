@@ -66,12 +66,6 @@
     "status": "PENDING"
   },
   {
-    "id": 12,
-    "vendor": "Stark Fabrication",
-    "amount": 100000,
-    "status": "PENDING"
-  },
-  {
     "id": 13,
     "vendor": "Pied Piper Labs",
     "amount": 750,
@@ -85,7 +79,7 @@
   },
   {
     "id": 15,
-    "vendor": "Acme Supplies",
+    "vendor": "Hooli Cloud",
     "amount": 19000.0,
     "status": "PENDING"
   }
