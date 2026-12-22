@@ -1,0 +1,17 @@
+{
+  "name": "menu-explorer-frontend",
+  "version": "1.0.0",
+  "description": "Menu Explorer strict TypeScript frontend",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx test_frontend.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

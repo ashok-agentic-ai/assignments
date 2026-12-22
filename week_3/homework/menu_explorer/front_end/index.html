@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Menu Explorer - Search recipes and save dishes to your personal menu" />
+  <title>Menu Explorer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1>Menu Explorer</h1>
+      <p class="subtitle">Search recipes from TheMealDB and save favorites to your menu</p>
+
+      <div class="controls-bar">
+        <form id="search-form" class="search-form" novalidate>
+          <label for="search-input" class="sr-only">Search meals</label>
+          <input
+            type="search"
+            id="search-input"
+            name="search"
+            placeholder="Search dishes (e.g., chicken, pasta)..."
+            autocomplete="off"
+          />
+          <button type="submit" id="search-btn" class="btn btn-primary">Search</button>
+        </form>
+
+        <div class="category-control">
+          <label for="category-select">Category</label>
+          <select id="category-select" name="category">
+            <option value="">-- Filter by category --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="results-section" aria-labelledby="results-heading">
+      <div class="section-header">
+        <h2 id="results-heading">Dishes</h2>
+        <p id="status" class="status-line" role="status" aria-live="polite">
+          Search for a dish or choose a category to begin.
+        </p>
+      </div>
+      <div id="results" class="card-grid"></div>
+    </section>
+
+    <aside id="my-menu-panel" class="menu-panel" aria-labelledby="menu-heading">
+      <div class="section-header">
+        <h2 id="menu-heading">My Menu</h2>
+        <p id="menu-status" class="status-line" role="status" aria-live="polite">
+          Loading saved menu...
+        </p>
+      </div>
+      <ul id="saved-menu-list" class="saved-menu-list"></ul>
+    </aside>
+  </main>
+
+  <dialog id="meal-detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
+    <div class="detail-dialog-header">
+      <h2 id="detail-title">Meal Details</h2>
+      <button type="button" id="close-dialog-btn" class="btn btn-secondary" aria-label="Close details">
+        Close
+      </button>
+    </div>
+    <div class="detail-dialog-body">
+      <img id="detail-image" class="detail-image" src="" alt="" />
+      <p id="detail-meta" class="detail-meta"></p>
+      <h3>Ingredients</h3>
+      <ul id="detail-ingredients" class="detail-ingredients"></ul>
+      <h3>Instructions</h3>
+      <p id="detail-instructions" class="detail-instructions"></p>
+    </div>
+  </dialog>
+
+  <script type="module" src="./dist/app.js"></script>
+</body>
+</html>

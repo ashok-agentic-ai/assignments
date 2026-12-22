@@ -1,0 +1,209 @@
+<!-- Write the first html script -->
+<!Doctype html>
+<html>
+    <!-- Head is a section where you can include metadata, title, and other information about the document -->
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Babu's Home Page</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                margin: 20px;
+                padding: 20px;
+            }
+            h1, h2 {
+                color: #2e0d91;
+            }
+            section {
+                margin-bottom: 20px;
+                background-color: #fbfbfb;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+                border-radius: 8px;
+                border: 1px solid #ddd;
+                padding: 15px;
+            }
+            div {
+                margin-bottom: 10px;
+                padding: 2px;
+            }
+            label {
+                display: block;
+                margin-bottom: 5px;
+            }
+            input, select {
+                width: 50%;
+                padding: 8px;
+                margin-bottom: 10px;
+                border: 1px solid #ccc;
+            }
+            .form-columns {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+            }
+            .form-column input, .form-column select {
+                width: 100%;
+                box-sizing: border-box;
+            }
+            @media (max-width: 600px) {
+                .form-columns {
+                    grid-template-columns: 1fr;
+                }
+            }
+            .form-actions {
+                text-align: right;
+            }
+            button {
+                padding: 10px 20px;
+                background: linear-gradient(to left, #2e7d32, #011402);
+                color: white;
+                border: none;
+                cursor: pointer;
+            }
+            table{
+                width: 100%;
+                border-collapse: collapse;
+            }
+            table, th, td {
+                border: 1px solid #ccc;
+            }
+            th, td {
+                padding: 10px;
+                text-align: left;
+            }
+            tbody tr:nth-child(odd) td {
+                background-color: #ffffff;
+            }
+            tbody tr:nth-child(even) td {
+                background-color: #eef1fb;
+            }
+
+        </style>
+    </head>
+    <!-- Body is the main content area of the HTML document -->
+    <body>
+        <h1>Invoice Section</h1>
+        <p>A placeholder for adding new invoices.</p>
+        <div>
+            <h2>Add a New Invoice using the form below:</h2>
+        </div>
+        <section id="invoice-form">
+            <form id="invoice-form" action="/submit-invoice" method="POST">
+                <div class="form-columns">
+                    <div class="form-column">
+                        <div>
+                            <label for="invoice-id">Invoice Number:</label>
+                            <input type="text" id="invoice-id" name="invoice-number" required>
+                        </div>
+                        <div>
+                            <label for="invoice-amount">Invoice Amount:</label>
+                            <input type="number" id="invoice-amount" name="invoice-amount" required>
+                        </div>
+                        <div>
+                            <label for="invoice-approval">Invoice Approval:</label>
+                            <select id="invoice-approval" name="invoice-approval" required>
+                                <option value="">Select Approval</option>
+                                <option value="FINANCE_REVIEW">Finance Review</option>
+                                <option value="MANAGER_APPROVAL">Manager Approval</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-column">
+                        <div>
+                            <label for="vendor_name">Vendor Name:</label>
+                            <input type="text" id="vendor_name" name="vendor_name" required>
+                        </div>
+                        <div>
+                            <label for="status">Status:</label>
+                            <select id="status" name="status" required>
+                                <option value="">Select Status</option>
+                                <option value="paid">Paid</option>
+                                <option value="unpaid">Unpaid</option>
+                                <option value="pending">Pending</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" id="submit-invoice">Submit Invoice</button>
+                </div>
+            </form>
+        </section>
+        <section id="invoice-list">
+            <h2>Invoice List</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Invoice Number</th>
+                        <th>Amount</th>
+                        <th>Vendor Name</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="invoice-table-body">
+                   <!-- Call Invoice API here -->
+                   <!-- Event Listener : DOMContentLoaded--> 
+                </tbody>
+            </table>
+        </section>
+        <script>
+            const tableBody = document.getElementById('invoice-table-body');
+            const submitButton = document.getElementById('submit-invoice');
+
+            // Fetch all invoices from the API and redraw the table
+            function getAllInvoices() {
+                return fetch('http://127.0.0.1:8000/invoices')
+                    .then(response => {
+                        if (!response.ok) throw new Error('Server returned ' + response.status);
+                        return response.json();
+                    })
+                    .then(invoices => {
+                        tableBody.innerHTML = '';
+                        invoices.forEach(invoice => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${invoice.invoice_id}</td>
+                                <td>${invoice.amount}</td>
+                                <td>${invoice.vendor_name}</td>
+                                <td>${invoice.status}</td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+                    })
+                    .catch(error => console.error('Error fetching invoices:', error));
+            }
+
+            // Submit the invoice to the API when the Submit button is clicked
+            submitButton.addEventListener('click', function(event) {
+                event.preventDefault(); // stay on the page instead of posting the form
+                const form = submitButton.form;
+                if (!form.reportValidity()) return; // honour the "required" fields
+
+                fetch('http://127.0.0.1:8000/invoices', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        invoice_id: document.getElementById('invoice-id').value,
+                        amount: Number(document.getElementById('invoice-amount').value),
+                        vendor_name: document.getElementById('vendor_name').value,
+                        status: document.getElementById('status').value
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('Server returned ' + response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Invoice submitted successfully:', data);
+                    form.reset();
+                    return getAllInvoices(); // refresh the table from the API
+                })
+                .catch(error => console.error('Error submitting invoice:', error));
+            });
+
+            // Load the existing invoices when the page loads
+            document.addEventListener('DOMContentLoaded', getAllInvoices);
+        </script>
+    </body>
+</html>
