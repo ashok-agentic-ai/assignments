@@ -4,6 +4,11 @@ A responsive **TypeScript + FastAPI + PostgreSQL** web application for searching
 
 ---
 
+![Menu Explorer](images/menu_explorer.png "menu explorer website")
+![Menu Details](images/menu_details.png "menu details modal view")
+
+---
+
 ## Project Structure
 
 ```text
